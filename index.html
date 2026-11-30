@@ -116,6 +116,7 @@ textarea { min-height: 130px; resize: vertical; }
 .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .tool { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); color: var(--fg); text-decoration: none; font-family: var(--f-display); font-size: 17px; text-align: center; }
 .tool.off { color: var(--muted); border-style: dashed; font-size: 14px; }
+.toolgrp { margin: 12px 0 6px; font-family: var(--f-display); font-size: 14px; color: var(--muted); }
 .todo { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15px; }
 
 /* pausa */
@@ -613,12 +614,25 @@ body { color: var(--fg); }
     <div id="adminIn" hidden style="display:flex;flex-direction:column;gap:14px">
       <div>
         <div class="label">I tuoi strumenti</div>
+        <div class="toolgrp">Creare</div>
         <div class="tools">
           <a class="tool" href="https://claude.ai" target="_blank" rel="noopener">Claude</a>
           <a class="tool" href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a>
           <a class="tool" href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener">Flow</a>
           <a class="tool" href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a>
-          <span class="tool off">Cantina (solo iPhone): aggiungi il link</span>
+          <a class="tool" href="https://apps.apple.com/it/app/id1018368216" target="_blank" rel="noopener">Cantina</a>
+        </div>
+        <div class="toolgrp">Musica e immagini</div>
+        <div class="tools">
+          <a class="tool" href="https://suno.com" target="_blank" rel="noopener">Suno</a>
+          <a class="tool" href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a>
+        </div>
+        <div class="toolgrp">Pubblicare l'app</div>
+        <div class="tools">
+          <a class="tool" href="https://github.com/adelicezoracaetanoo-create/La-banda-di-zora" target="_blank" rel="noopener">GitHub</a>
+          <a class="tool" href="https://dash.cloudflare.com" target="_blank" rel="noopener">Cloudflare</a>
+          <a class="tool" href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase</a>
+          <a class="tool" href="https://play.google.com/console" target="_blank" rel="noopener">Google Play Console</a>
         </div>
       </div>
       <div>
@@ -2651,14 +2665,16 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   /* ===== cristallini: piccolissimi, si accendono da soli come diamanti al sole ===== */
   var cv=document.getElementById('zsparkle'), ctx=cv.getContext('2d'), W=0,H=0,dpr=1,S=[],last=0;
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function mk(){ return {x:Math.random()*W,y:Math.random()*H,s:.5+Math.random()*1.0,t:-Math.random()*6,d:1.4+Math.random()*1.6,c:Math.random()<.35?'255,255,255':'255,226,122'}; }
-  function size(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); var n=Math.round(Math.min(70,Math.max(28,W*H/9000))); S=[]; for(var i=0;i<n;i++) S.push(mk()); }
+  function mk(){ return {x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*1.5,t:-Math.random()*2,d:1.2+Math.random()*1.4,c:Math.random()<.45?'255,255,255':'255,226,122'}; }
+  function size(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); var n=Math.round(Math.min(160,Math.max(60,W*H/3500))); S=[]; for(var i=0;i<n;i++) S.push(mk()); }
   function glint(p,a){ var r=p.s*(.5+a*1.1); ctx.globalAlpha=a; ctx.fillStyle='rgba('+p.c+',1)';
     ctx.beginPath(); ctx.moveTo(p.x,p.y-r*2.2); ctx.lineTo(p.x+r*.32,p.y-r*.32); ctx.lineTo(p.x+r*2.2,p.y); ctx.lineTo(p.x+r*.32,p.y+r*.32); ctx.lineTo(p.x,p.y+r*2.2); ctx.lineTo(p.x-r*.32,p.y+r*.32); ctx.lineTo(p.x-r*2.2,p.y); ctx.lineTo(p.x-r*.32,p.y-r*.32); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha=a*.35; ctx.beginPath(); ctx.arc(p.x,p.y,r*1.2,0,6.283); ctx.fill(); }
+    ctx.globalAlpha=a*.35; ctx.beginPath(); ctx.arc(p.x,p.y,r*1.2,0,6.283); ctx.fill();
+    var g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*5); g.addColorStop(0,'rgba('+p.c+','+(a*.35)+')'); g.addColorStop(1,'rgba('+p.c+',0)');
+    ctx.globalAlpha=1; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,r*5,0,6.283); ctx.fill(); }
   function frame(ts){ var dt=Math.min((ts-last)/1000||.016,.05); last=ts; ctx.clearRect(0,0,W,H);
-    S.forEach(function(p,i){ p.t+=dt; if(p.t<0){ ctx.globalAlpha=.18; ctx.fillStyle='rgba('+p.c+',1)'; ctx.fillRect(p.x-.5,p.y-.5,1,1); return; }
-      var k=p.t/p.d; if(k>=1){ S[i]=mk(); S[i].t=-(2+Math.random()*7); return; }
+    S.forEach(function(p,i){ p.t+=dt; if(p.t<0){ ctx.globalAlpha=.35; ctx.fillStyle='rgba('+p.c+',1)'; ctx.beginPath(); ctx.arc(p.x,p.y,.8,0,6.283); ctx.fill(); return; }
+      var k=p.t/p.d; if(k>=1){ S[i]=mk(); S[i].t=-(.5+Math.random()*2); return; }
       glint(p,Math.sin(k*Math.PI)); });
     ctx.globalAlpha=1; if(!document.hidden) requestAnimationFrame(frame); }
   size(); addEventListener('resize',size);
