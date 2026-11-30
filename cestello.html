@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<title>Il Cestello Magico – La Banda di Zora</title>
+<title>Il Cestello Magico – Sfida</title>
 <style>
   html,body{margin:0;height:100%;background:#2a1a4a;overflow:hidden;touch-action:none;
     font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
@@ -37,6 +37,7 @@
   button:active{transform:translateY(2px);box-shadow:0 2px 0 #8a5a08}
   button.sec{font-size:15px;padding:6px 18px;background:transparent;color:var(--oro2);border:2px solid var(--oro2);box-shadow:none}
   .hide{display:none}
+  .rec{font-size:17px;color:#ffe48a;font-weight:700;margin-bottom:4px}
   #side{position:fixed;top:22vh;right:5px;max-height:calc(78vh - 8px);overflow-y:auto;width:64px;z-index:3;background:rgba(13,27,74,.86);
     border:2px solid #f5c542;border-radius:16px;padding:6px 4px;color:#f5e7b0;text-align:center;font-family:'Baloo 2','Trebuchet MS',sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3)}
   #side .lv{font-weight:bold;font-size:12px;line-height:1.1;color:#0d1b4a;background:linear-gradient(#fff3b0,#f5c542 55%,#c88a12);border-radius:10px;padding:3px 0;margin-bottom:4px}
@@ -52,7 +53,12 @@
   .en img{width:26px;height:26px;object-fit:contain}
   .en span{display:block}
   .lbl{font-size:11px;font-weight:bold;margin-top:4px;line-height:1.1}
-  #mute{position:fixed;left:10px;top:10px;z-index:4;font-size:20px;padding:4px 12px;margin:0}
+  #pausa{position:fixed;inset:0;z-index:6;background:#000;display:flex;align-items:center;justify-content:center}
+  #pausa.hide{display:none}
+  #pausa video{width:100%;height:100%;object-fit:contain}
+  #pSkip{position:absolute;right:12px;bottom:12px;font-size:16px;padding:6px 18px;margin:0}
+  #zhome{position:fixed;left:8px;top:8px;z-index:4;font:800 13px/1 'Baloo 2','Trebuchet MS',sans-serif;padding:5px 9px;border-radius:999px;border:1px solid #f5c84c;color:#f5c84c;background:rgba(10,25,60,.85);text-decoration:none}
+  #mute{position:fixed;left:62px;top:8px;z-index:4;font-size:13px;line-height:1;padding:3px 7px;margin:0;border-width:1px;box-shadow:0 2px 0 #8a5a08}
 </style>
 </head>
 <body>
@@ -64,25 +70,29 @@
   <div class="lbl">⚡ Energia</div><div class="bar"><i id="bEn"></i></div>
   <div class="en"><img id="eL" alt="Lucertola"><img id="eS" alt="Scoiattolo"><span>+15 / +30 ⚡</span></div>
   <div class="lbl">⭐ <span id="sPt">0</span></div>
+  <div class="lbl">🏆 <span id="sRec">0</span></div>
 </div>
-<button id="mute" aria-label="Audio">🔊</button>
+<button id="mute" aria-label="Audio">🔊</button><a id="zhome" href="index.html" aria-label="Torna all'app">‹ App</a>
 
 <div class="panel" id="start"><div class="card start">
   <div class="scrollbox">
-    <h1 class="oro">Il Cestello Magico</h1>
+    <h1 class="oro">Il Cestello Magico</h1><div class="sub">Sfida</div><div class="rec">🏆 Record: <b id="recStart">0</b></div>
     <div class="gold-line"></div>
     <p>Muovi il cestello col dito e raccogli quello che cade.</p>
     <div class="rules">
       <canvas id="fishIcon" width="80" height="80"></canvas><span><b>Alici</b>: servono per passare il livello. Se cadono a terra perdi energia.</span>
       <img id="iStar" alt=""><span><b>Tesori</b>: il pannello a destra dice quali e quanti. +10 punti.</span>
       <img id="iLuc" alt=""><span><b>Lucertola</b>: +15 ⚡</span>
-      <img id="iSco" alt=""><span><b>Scoiattolo</b>: il doppio, +30 ⚡</span>
+      <img id="iSco" alt=""><span><b>Scoiattolo</b>: spunta Zora! Guidala col dito e acchiappalo prima che scappi: +30 ⚡ e +50 ⭐</span>
+      <div class="ico">🔥</div><span><b>Combo</b>: alici di fila senza farne cadere nessuna. Dalla 5ª valgono doppio, dalla 10ª triplo.</span>
       <div class="ico">⚡</div><span><b>Energia</b>: scende piano piano. Se finisce, ricominci il livello.</span>
     </div>
     <p>Tutto spuntato ✓ = livello dopo, più veloce. Al <b>livello 10</b> la magia del cestello!</p>
   </div>
-  <div class="foot"><div class="gold-line"></div><button id="go">▶ Play</button><br><button id="prova" class="sec">🧪 Prova: livello 10, bastano 2 alici</button></div>
+  <div class="foot"><div class="gold-line"></div><button id="go">▶ Play</button></div>
 </div></div>
+
+<div id="pausa" class="hide"><video id="pv" src="video-pausa-livello5.mp4" playsinline preload="auto"></video><button id="pSkip">Salta ▶</button></div>
 
 <div class="panel hide" id="msg"><div class="card">
   <h2 id="msgT" class="oro"></h2><p id="msgP"></p><button id="msgB"></button>
@@ -157,7 +167,7 @@ function beep(f, d=.09, type='sine', v=.15){
   }catch(e){}
 }
 const muteBtn=document.getElementById('mute');
-const SONGS=['musica-tic-tac-tec.mp3','musica-vampira.mp3','musica-kiss-kiss-kiss.mp3','musica-untitled.mp3'];
+const SONGS=['canzone-tic.mp3','canzone-tic2.mp3','canzone-pioggia-salta.mp3','canzone-chi.mp3','canzone-festa-pioggia.mp3','canzone-zora-zora.mp3','canzone-forever.mp3'];
 let songIdx=Math.floor(Math.random()*SONGS.length);
 const music=new Audio(SONGS[songIdx]); music.loop=false; music.volume=.35; music.preload='auto';
 music.addEventListener('ended',()=>{ { let n; do{ n=Math.floor(Math.random()*SONGS.length); }while(n===songIdx && SONGS.length>1); songIdx=n; } music.src=SONGS[songIdx]; if(musicOn) playMusic(); });
@@ -170,7 +180,7 @@ let musicOn=false;
 const MAX_LEVEL = 10;
 const target = lv => PROVA ? 2 : 20 + (lv-1)*5;         // liv 1 = 20, liv 2 = 25 ... liv 10 = 65
 let PROVA=false;  // versione di prova: parte dal livello 9 e tutto cade più lento
-const speedOf = lv => (1 + (lv-1)*0.18) * (PROVA ? 0.55 : 1);       // ogni livello più veloce
+const speedOf = lv => (lv<=3 ? 1 + (lv-1)*0.18 : 1.36 + (lv-3)*0.13) * (PROVA ? 0.55 : 1);  // dal liv. 4 cresce più piano: liv 10 ≈ 2,27 (prima 2,62)       // ogni livello più veloce
 const dogImgs = ['zora','mia','golden','bassotto','macchie','jack','labrador','carlino','beige'].map(k=>load(IMG['dog_'+k]));
 const wandImg = treasures[0], ballImgs=[treasures[6],treasures[7]], lucImg=energyImgs[0], scoImg=energyImgs[1];
 let mode='play', F=null;
@@ -196,14 +206,70 @@ function renderSide(){
   document.getElementById('bTot').style.width=(100*got/need)+'%';
   const en=Math.max(0,energy); const b=document.getElementById('bEn'); b.style.width=en+'%';
   b.style.background=en>50?'#3ecf4a':en>25?'#ffb52e':'#ff4f4f';
-  document.getElementById('sPt').textContent=score;
+  document.getElementById('sPt').textContent=score; document.getElementById('sRec').textContent=Math.max(record,score);
 }
 const playW=()=>W-74;
+let record=0; try{ record=+localStorage.getItem('cestello_sfida_record')||0; }catch(e){}
+document.getElementById('recStart').textContent=record;
+let nuovoRecord=false;
+function checkRecord(){ if(score>record){ record=score; nuovoRecord=true; try{ localStorage.setItem('cestello_sfida_record',record); }catch(e){} }
+  document.getElementById('recStart').textContent=record; }
+let combo=0, comboFx=0;
+const mult=()=>combo>=10?3:combo>=5?2:1;
+/* --- caccia allo scoiattolo con Zora --- */
+const zoraImg=load(IMG.sp_zora);
+let H2=null, huntCool=6;
+function startHunt(){
+  const dur=Math.max(3.2,5-level*0.17);
+  H2={t:0,dur, zx:-60, zy:H*0.72, zdir:1, sx:playW()*0.7, sy:H*0.6, ph:Math.random()*6, sp:1+level*0.08, done:false, res:null, rt:0};
+  targetX=null; targetY=null; beep(988,.1,'triangle'); setTimeout(()=>beep(1319,.12,'triangle'),90); bau();
+}
+function updateHunt(dt){
+  const h=H2; h.t+=dt;
+  if(h.res){ h.rt+=dt; if(h.rt>1.1){ H2=null; huntCool=8+Math.random()*6; } return; }
+  // lo scoiattolo zigzaga per il prato
+  const k=h.t*h.sp;
+  h.sx=playW()/2+Math.sin(k*1.7+h.ph)*playW()*0.38+Math.sin(k*4.3)*30;
+  h.sy=H*0.62+Math.sin(k*2.6+h.ph)*H*0.12;
+  // Zora segue il dito
+  const tx=targetX!==null?targetX:h.zx, ty=targetY!==null?targetY:h.zy;
+  const dx=tx-h.zx, dy=ty-h.zy, d=Math.hypot(dx,dy)||1, v=Math.min(560,d*7);
+  h.zx+=dx/d*v*dt; h.zy+=dy/d*v*dt; h.mov=v>20; if(Math.abs(dx)>4) h.zdir=dx>0?1:-1;
+  h.zx=Math.max(20,Math.min(playW()-20,h.zx)); h.zy=Math.max(H*0.35,Math.min(H-30,h.zy));
+  const zs=Math.min(W*0.26,120);
+  if(Math.hypot(h.sx-(h.zx+h.zdir*zs*0.35),h.sy-(h.zy-zs*0.45))<zs*0.42){
+    h.res='preso'; h.mov=false; energy=Math.min(100,energy+30); score+=50; fxMagia(h.sx,h.sy);
+    pop(h.sx,h.sy-30,'Preso! +50 ⭐ +30 ⚡','#ffe14d'); bau(); }
+  else if(h.t>h.dur){ h.res='scappa'; pop(h.sx,h.sy-30,'Marameo! 😜','#ffffff'); beep(330,.2,'triangle',.08); }
+}
+function drawHunt(){
+  const h=H2, now=performance.now()/1000;
+  ctx.fillStyle='rgba(8,20,45,.5)'; ctx.fillRect(0,0,W,H);
+  // scoiattolo
+  if(!(h.res==='preso') && !(h.res==='scappa'&&h.rt>.3)){
+    ctx.save(); ctx.shadowColor='#ffb347'; ctx.shadowBlur=22; drawSprite(scoImg,h.sx,h.sy,74,Math.sin(now*12)*0.12,Math.cos(h.t*h.sp*1.7+h.ph)>0?1:-1); ctx.restore(); }
+  // Zora che corre
+  if(zoraImg.complete&&zoraImg.naturalWidth){ const zs=Math.min(W*0.26,120), zw=zs*zoraImg.naturalWidth/zoraImg.naturalHeight, b=h.mov?Math.abs(Math.sin(now*16))*8:0;
+    ctx.save(); ctx.translate(h.zx,h.zy); ctx.fillStyle='rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0,2,zw*.4,8,0,0,7); ctx.fill();
+    ctx.scale(h.zdir,1); ctx.rotate(h.mov?Math.sin(now*16)*0.06:0); ctx.drawImage(zoraImg,-zw/2,-zs-b,zw,zs); ctx.restore(); }
+  // barra del tempo
+  if(!h.res){ const k=1-h.t/h.dur, bw=Math.min(260,playW()-40), x=(playW()-bw)/2, y=70;
+    rr(x-8,y-30,bw+16,52,16); ctx.fillStyle='rgba(13,27,74,.9)'; ctx.fill(); ctx.strokeStyle='#f5c542'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#ffd86b'; ctx.font='bold 17px Trebuchet MS, sans-serif'; ctx.textAlign='center'; ctx.fillText('Zora, prendilo! 🐿️',playW()/2,y-8);
+    rr(x,y+2,bw,10,5); ctx.fillStyle='rgba(255,255,255,.2)'; ctx.fill(); rr(x,y+2,bw*k,10,5); ctx.fillStyle=k>.35?'#3ecf4a':'#ff4f4f'; ctx.fill(); }
+}
+function drawCombo(){
+  if(combo<2) return; const m=mult(), y=62, x=12, sc=1+comboFx*0.4;
+  ctx.save(); ctx.translate(x+52,y+16); ctx.scale(sc,sc);
+  rr(-52,-16,104,32,16); ctx.fillStyle=m>1?'rgba(200,60,20,.9)':'rgba(13,27,74,.85)'; ctx.fill(); ctx.strokeStyle='#f5c542'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#fff3b0'; ctx.font='bold 16px Trebuchet MS, sans-serif'; ctx.textAlign='center'; ctx.fillText((m>1?'🔥 x'+m+'  ':'')+combo+' di fila',0,6); ctx.restore(); }
+
 let level=1, fish=0, energy=100, score=0, items=[], pops=[], sparks=[], running=false, spawnT=0, last=0;
 const basket = {x:0, w:0, h:0};
 let targetX = null;
 
 function resetLevel(){
+  combo=0; H2=null; huntCool=PROVA?1.5:6;
   fish=0; energy=100; items=[]; pops=[]; spawnT=0; makeGoals(level);
   basket.w = Math.min(playW()*0.52, 200); basket.h = basket.w*337/414; basket.x = playW()/2; targetX = null;
 }
@@ -212,7 +278,7 @@ function spawn(){
   const r=Math.random(), sp=speedOf(level);
   let it={x:30+Math.random()*(playW()-60), y:-40, vy:(210+Math.random()*90)*sp, rot:(Math.random()-.5)*.6, vr:(Math.random()-.5)*2};
   if(r<0.5){ it.kind='fish'; it.size=1.15; }
-  else if(r<0.64){ it.kind='energy'; it.sco=Math.random()<.4; it.img=energyImgs[it.sco?1:0]; it.size=it.sco?62:56; }
+  else if(r<0.64){ it.kind='energy'; it.sco=false; it.img=energyImgs[it.sco?1:0]; it.size=it.sco?62:56; }
   else { const need=goals.filter(g=>g.key!=='fish'&&g.got<g.need);
     const k=(need.length&&Math.random()<.7)?need[Math.floor(Math.random()*need.length)].key:TKEYS[Math.floor(Math.random()*TKEYS.length)];
     it.kind='treasure'; it.tk=k; it.img=treasures[TKEYS.indexOf(k)]; it.size=50; }
@@ -231,8 +297,13 @@ function fxLucertola(x,y){ burst(x,y,['#9dff7a','#e6ff8a','#ffe14d','#ffffff'],3
 function fxScoiattolo(x,y){ burst(x,y,GOLD,80,380,6.5,1.3); burst(x,y-10,GOLD,30,180,9,1.0);
   ring(x,y,'rgba(255,215,64,1)',140,.6); ring(x,y,'rgba(255,255,255,.9)',90,.4); ring(x,y,'rgba(255,179,0,.8)',190,.8); goldFlash=.45;
   [988,1319,1568,1976,2637].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle',.11),i*55)); }
+function fxMagia(x,y){ goldFlash=.5;
+  const cols=['#ffffff','#fff6b0','#ffe14d','#f5c542','#e9c8ff','#c79bff'];
+  for(let i=0;i<160;i++){ const a=Math.random()*Math.PI*2, v=60+Math.random()*480;
+    sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,L:.8+Math.random()*.7,col:cols[i%cols.length],s:5+Math.random()*8,star:Math.random()<.7,rot:Math.random()*3,magia:true}); }
+  [988,1319,1568,1976,2637].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle',.11),i*55)); }
 function stepFx(dt){
-  sparks.forEach(s=>{s.t+=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.vy+=320*dt; s.vx*=.985; s.rot+=dt*6;}); sparks=sparks.filter(s=>s.t<(s.L||1.2));
+  sparks.forEach(s=>{s.t+=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; if(s.magia){ s.vx*=.93; s.vy*=.93; } else { s.vy+=320*dt; s.vx*=.985; s.rot+=dt*6; }}); sparks=sparks.filter(s=>s.t<(s.L||1.2));
   rings.forEach(r=>r.t+=dt); rings=rings.filter(r=>r.t<r.life); goldFlash=Math.max(0,goldFlash-dt*1.5); }
 function drawFx(){
   ctx.save(); ctx.globalCompositeOperation='lighter';
@@ -246,13 +317,17 @@ function drawFx(){
   if(goldFlash>0){ ctx.fillStyle='rgba(255,200,60,'+(goldFlash*.5)+')'; ctx.fillRect(0,0,W,H); } }
 
 /* ---------- Controlli ---------- */
-function ptr(e){ const p=e.touches?e.touches[0]:e; targetX=p.clientX; }
+let targetY=null;
+function ptr(e){ const p=e.touches?e.touches[0]:e; targetX=p.clientX; targetY=p.clientY; }
 cv.addEventListener('pointerdown',ptr); cv.addEventListener('pointermove',e=>{ if(e.buttons||e.pointerType==='touch') ptr(e); });
 cv.addEventListener('touchmove',e=>{ptr(e); e.preventDefault();},{passive:false});
 const keys={}; addEventListener('keydown',e=>keys[e.key]=true); addEventListener('keyup',e=>keys[e.key]=false);
 
 /* ---------- Ciclo ---------- */
 function update(dt){
+  comboFx=Math.max(0,comboFx-dt*3);
+  if(H2){ updateHunt(dt); stepFx(dt); pops.forEach(p=>p.t+=dt); pops=pops.filter(p=>p.t<1); renderSide(); return; }
+  huntCool-=dt; if(huntCool<=0 && Math.random()<dt*(PROVA?2:0.25)){ startHunt(); return; }
   if(keys.ArrowLeft) basket.x-=420*dt; if(keys.ArrowRight) basket.x+=420*dt;
   if(targetX!==null) basket.x += (targetX-basket.x)*Math.min(1,dt*14);
   basket.x=Math.max(basket.w/2, Math.min(playW()-basket.w/2, basket.x));
@@ -264,22 +339,24 @@ function update(dt){
   for(let i=items.length-1;i>=0;i--){
     const it=items[i]; it.y+=it.vy*dt; it.rot+=it.vr*dt;
     if(it.y>mouthY && it.y<mouthY+40 && Math.abs(it.x-basket.x)<basket.w*0.45){
-      if(it.kind==='fish'){ fish++; goals[0].got++; score+=5; pop(it.x,it.y,'+1 🐟','#cfefff'); beep(880); fxNormale(it.x,it.y,'#bfe6ff'); }
+      if(it.kind==='fish'){ fish++; goals[0].got++; combo++; comboFx=1; const m=mult(); score+=5*m; pop(it.x,it.y,m>1?'+'+(5*m)+' 🔥x'+m:'+1 🐟',m>1?'#ffb070':'#cfefff'); if(combo===5||combo===10){ bling(); burst(it.x,it.y,GOLD,40,260,5,1); } beep(880); fxNormale(it.x,it.y,'#bfe6ff'); }
       else if(it.kind==='energy'){ const en=it.sco?30:15; energy=Math.min(100,energy+en); pop(it.x,it.y,'+'+en+' ⚡','#9dff7a'); if(it.sco) fxScoiattolo(it.x,it.y); else { beep(523,.15,'triangle'); beep(784,.15,'triangle',.08); fxLucertola(it.x,it.y); } }
       else { const g=goals.find(g=>g.key===it.tk); if(g) g.got++; score+=10; pop(it.x,it.y,g&&g.got<=g.need?'+1 '+TNAMES[it.tk].split(' ')[0]:'+10 ⭐','#ffe14d'); beep(1175,.12); fxNormale(it.x,it.y,'#ffe14d'); }
       items.splice(i,1); continue;
     }
-    if(it.y>H+40){ if(it.kind==='fish'){ energy-=8; beep(180,.15,'square',.06);} items.splice(i,1); }
+    if(it.y>H+40){ if(it.kind==='fish'){ energy-=8; if(combo>=5) pop(it.x,H-60,'Combo persa!','#ff8a8a'); combo=0; beep(180,.15,'square',.06);} items.splice(i,1); }
   }
   pops.forEach(p=>p.t+=dt); pops=pops.filter(p=>p.t<1);
   stepFx(dt);
 
   renderSide();
-  if(allDone() && level>=MAX_LEVEL){ running=false; side(false); startFinale(); }
+  if(allDone()||energy<=0) checkRecord();
+  if(allDone() && level>=MAX_LEVEL){ running=false; side(false); playPausa(fineGioco,'video-finale-livello10.mp4'); }
   else if(allDone()){ running=false; beep(784,.15); setTimeout(()=>beep(1047,.25),150);
-    show('Livello '+level+' completato! 🎉','Hai preso tutto! Nel livello '+(level+1)+' ci sono più cose da prendere e tutto cade più veloce.','Livello '+(level+1)+' ▶',()=>{level++; startLevel();}); }
+    const fine=()=>show('Livello '+level+' completato! 🎉','Hai preso tutto! Nel livello '+(level+1)+' ci sono più cose da prendere e tutto cade più veloce.','Livello '+(level+1)+' ▶',()=>{level++; startLevel();});
+    if(level===5) playPausa(fine); else fine(); }
   else if(energy<=0){ energy=0; running=false; beep(200,.4,'sawtooth',.08);
-    show('Energia finita! 😮','Prendi le lucertole e gli scoiattoli per ricaricarti. Riprova il livello '+level+'!','Riprova',startLevel); }
+    show('Energia finita! 😮',(nuovoRecord?'🏆 Nuovo record: '+record+' punti! ':'Record: '+record+'. ')+'Prendi le lucertole e acchiappa lo scoiattolo con Zora per ricaricarti. Riprova il livello '+level+'!','Riprova',()=>{ score=0; nuovoRecord=false; startLevel(); }); }
 }
 
 function drawBg(){
@@ -326,7 +403,9 @@ function draw(){
   const by=H-basket.h-12;
   if(cesto.complete){ ctx.save(); ctx.shadowColor='rgba(255,220,90,.8)'; ctx.shadowBlur=22;
     ctx.drawImage(cesto,basket.x-basket.w/2,by,basket.w,basket.h); ctx.restore(); }
+  if(H2) drawHunt();
   drawFx();
+  drawCombo();
   ctx.globalAlpha=1;
   ctx.textAlign='center'; ctx.font='bold 20px Trebuchet MS, sans-serif';
   for(const p of pops){ ctx.globalAlpha=1-p.t; ctx.fillStyle=p.col; ctx.strokeStyle='#2a1a4a'; ctx.lineWidth=4;
@@ -474,7 +553,7 @@ function updateFinale(dt){
     for(const e of F.beasts){ if(!e.land) continue; e.x+=e.vx*1.4*dt; }    // le lucertole scappano via
     F.beasts=F.beasts.filter(e=>e.x>-80&&e.x<W+80);
     if(tt>11 && !F.done){ F.done=true; bling();
-      show('Missione Magica Completata! 🎉','Hai finito tutti e 10 i livelli del Cestello Magico. La Banda di Zora ti ringrazia!','Gioca ancora',()=>{ mode='play'; F=null; PROVA=false; level=1; score=0; startLevel(); }); }
+      show('Missione Magica Completata! 🎉',(nuovoRecord?'🏆 Nuovo record: '+record+' punti! ':'Punti: '+score+' — Record: '+record+'. ')+'Hai finito tutti e 10 i livelli.','Gioca ancora',()=>{ mode='play'; F=null; PROVA=false; level=1; score=0; startLevel(); }); }
   }
   // limiti del prato
   for(const d of F.dogs){ if(d.x>-40&&d.x<W+40) d.x=Math.max(30,Math.min(W-30,d.x)); if(F.phase!=='mangiano'||d.x>0&&d.x<W) d.y=Math.max(meadowTop(),Math.min(groundY(),d.y)); }
@@ -587,8 +666,20 @@ function show(t,p,b,fn){ document.getElementById('msgT').textContent=t; document
 const side=v=>document.getElementById('side').classList.toggle('hide',!v);
 function startLevel(){ resetLevel(); running=true; side(true); }
 
+/* ---------- Pausa video del livello 5 ---------- */
+const pausa=document.getElementById('pausa'), pv=document.getElementById('pv');
+let pausaFine=null;
+function chiudiPausa(){ if(!pausaFine) return; const cb=pausaFine; pausaFine=null;
+  pv.pause(); pausa.classList.add('hide'); if(musicOn) playMusic(); cb(); }
+function fineGioco(){ show('Missione Magica Completata! 🎉',(nuovoRecord?'🏆 Nuovo record: '+record+' punti! ':'Punti: '+score+' — Record: '+record+'. ')+'Hai finito tutti e 10 i livelli.','Gioca ancora',()=>{ PROVA=false; level=1; score=0; nuovoRecord=false; startLevel(); }); }
+function playPausa(cb,src){ pausaFine=cb; src=src||'video-pausa-livello5.mp4'; if(pv.getAttribute('src')!==src) pv.setAttribute('src',src); side(false); music.pause(); pausa.classList.remove('hide');
+  pv.currentTime=0; pv.muted=muted;
+  const p=pv.play(); if(p&&p.catch) p.catch(()=>{ pv.muted=true; pv.play().catch(chiudiPausa); }); }
+pv.addEventListener('ended',chiudiPausa);
+pv.addEventListener('error',chiudiPausa);
+document.getElementById('pSkip').onclick=chiudiPausa;
+
 document.getElementById('go').onclick=()=>{ document.getElementById('start').classList.add('hide'); beep(660); musicOn=true; playMusic(); startLevel(); };
-document.getElementById('prova').onclick=()=>{ PROVA=true; level=10; document.getElementById('start').classList.add('hide'); beep(660); musicOn=true; playMusic(); startLevel(); };
 resetLevel(); requestAnimationFrame(loop);
 // Anteprima del finale: aggiungi #finale all'indirizzo
 if(location.hash==='#finale'){ document.getElementById('start').classList.add('hide'); startFinale(); }
