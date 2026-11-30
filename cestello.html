@@ -167,9 +167,9 @@ function beep(f, d=.09, type='sine', v=.15){
   }catch(e){}
 }
 const muteBtn=document.getElementById('mute');
-const SONGS=['canzone-tic.mp3','canzone-tic2.mp3','canzone-pioggia-salta.mp3','canzone-chi.mp3','canzone-festa-pioggia.mp3','canzone-zora-zora.mp3','canzone-forever.mp3'];
+const SONGS=['canzone-tic.mp3','canzone-tic2.mp3','canzone-pioggia-salta.mp3','canzone-chi.mp3','canzone-festa-pioggia.mp3','canzone-zora-zora.mp3','canzone-forever.mp3','canzone-kiss-kiss.mp3'];
 let songIdx=Math.floor(Math.random()*SONGS.length);
-const music=new Audio(SONGS[songIdx]); music.loop=false; music.volume=.35; music.preload='auto';
+const music=new Audio(SONGS[songIdx]); music.loop=false; let musErr=0; music.addEventListener('error',()=>{ if(++musErr>SONGS.length) return; music.dispatchEvent(new Event('ended')); }); music.addEventListener('playing',()=>{ musErr=0; }); music.volume=.35; music.preload='auto';
 music.addEventListener('ended',()=>{ { let n; const isTic=i=>/^canzone-tic/.test(SONGS[i]); let k=0; do{ n=Math.floor(Math.random()*SONGS.length); k++; }while(k<50 && SONGS.length>1 && (n===songIdx || (isTic(n)&&isTic(songIdx)))); songIdx=n; } music.src=SONGS[songIdx]; if(musicOn) playMusic(); });
 function playMusic(){ if(!muted){ const p=music.play(); if(p&&p.catch) p.catch(()=>{}); } }
 muteBtn.onclick=()=>{muted=!muted; muteBtn.textContent=muted?'🔇':'🔊'; if(muted) music.pause(); else playMusic();};
