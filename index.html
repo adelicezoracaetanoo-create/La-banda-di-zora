@@ -2771,5 +2771,85 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   }
 })();
 </script>
+
+<!-- ===== Aggiornamento 2 dicembre: niente fasce (solo icone con macchia blu chiaro), lucine dentro le caselline, Impostazioni chiuse con password ===== -->
+<style>
+/* niente fascia in alto: solo logo e icone sullo sfondo */
+.top{background:transparent!important;box-shadow:none!important;border:0!important}
+.top .zbtn,.top .timer{border:0!important;background:rgba(80,115,195,.55)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 2px 10px rgba(0,0,0,.18)!important}
+.top .zbtn{border-radius:18px!important}
+.top .timer{border-radius:999px!important}
+.top .bar .logoZ{box-shadow:0 2px 12px rgba(0,0,0,.3),0 0 0 1px rgba(255,217,102,.55)!important}
+/* niente fascia in basso: icone sottili che galleggiano, ognuna con la sua macchia blu chiaro */
+.tabs{background:transparent!important;border:0!important;box-shadow:none!important;pointer-events:none}
+.tabs .wrap,.tabs .wrap.z5{display:flex!important;justify-content:center;gap:12px;padding-block:6px 10px!important}
+.tabs .tab{pointer-events:auto;flex:none;width:84px;min-height:50px!important;padding:5px 4px;gap:1px;border-radius:18px;font-size:11px!important;color:var(--gold-hi,#ffe27a)!important;background:rgba(80,115,195,.55)!important;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 2px 10px rgba(0,0,0,.22)}
+.tabs .tab,.top .zbtn{text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.tabs .tab svg{width:22px!important;height:22px!important}
+.tabs .tab[aria-current="page"]{background:rgba(105,140,220,.7)!important;color:#fff4c2!important}
+/* lucine dentro le caselline: il fondo diventa velato e si vedono i cristallini dello sfondo */
+.xcard,.song,#songList .song,#feedSongList .song,.xslot,.rules,.regbox,.xsp>*{border:1.2px solid rgba(232,184,74,.85)!important;border-radius:20px!important;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23e8b84a' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M2 14V6a4 4 0 0 1 4-4h8'/%3E%3Cpath d='M6 9c1-2 3-3 5-3'/%3E%3C/g%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%23ffe27a'/%3E%3Cpath d='M12.5 4.2c1.6-.6 3 .2 3.4 1.2-1.6.6-3-.2-3.4-1.2z' fill='%23e8b84a'/%3E%3C/svg%3E") top 5px left 5px/22px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(180 12 12)'%3E%3Cg fill='none' stroke='%23e8b84a' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M2 14V6a4 4 0 0 1 4-4h8'/%3E%3Cpath d='M6 9c1-2 3-3 5-3'/%3E%3C/g%3E%3Ccircle cx='6' cy='6' r='1.6' fill='%23ffe27a'/%3E%3Cpath d='M12.5 4.2c1.6-.6 3 .2 3.4 1.2-1.6.6-3-.2-3.4-1.2z' fill='%23e8b84a'/%3E%3C/g%3E%3C/svg%3E") bottom 5px right 5px/22px no-repeat,linear-gradient(165deg,rgba(38,66,132,.48),rgba(22,41,90,.48)) padding-box!important;box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 0 18px rgba(255,217,102,.06)!important}
+.zgame{border:1.2px solid rgba(232,184,74,.85)!important;background:radial-gradient(circle at 20% 30%,rgba(255,217,102,.14),transparent 60%),linear-gradient(160deg,rgba(40,70,140,.5),rgba(22,41,90,.5))!important}
+/* finestrella della password */
+#zlock{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:rgba(8,16,40,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#zlock[hidden]{display:none}
+#zlock .zlbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;padding:22px 20px;border-radius:22px;text-align:center;color:var(--gold-hi,#ffe27a);border:1.5px solid transparent;background:linear-gradient(165deg,#26428a,#16295a) padding-box,linear-gradient(135deg,#8a5a08,#e8b84a 25%,#fff4c2 50%,#d99a0b 75%,#8a5a08) border-box;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+#zlock h2{margin:0;font:600 24px var(--f-display,inherit)}
+#zlock p{margin:0;font-size:14px;color:#e3c574}
+#zlock input{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:14px;border:1px solid rgba(232,184,74,.7);background:rgba(255,255,255,.08);color:#fff4c2;font:600 18px var(--f-body,inherit);text-align:center}
+#zlock .zlrow{display:flex;gap:10px}
+#zlock button{flex:1;min-height:48px;border-radius:14px;border:0;cursor:pointer;font:700 16px var(--f-body,inherit)}
+#zlock .zlok{background:radial-gradient(circle at 30% 28%,#fff4c2,#ffc933 55%,#d99a0b);color:#2a1f00}
+#zlock .zlno{background:rgba(80,115,195,.55);color:var(--gold-hi,#ffe27a)}
+#zlock .zlerr{min-height:1.2em;color:#ffb4a8;font-weight:700;font-size:14px}
+.zlockout{display:inline-flex;align-items:center;gap:6px;margin:0 0 4px auto;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;background:rgba(80,115,195,.55);color:var(--gold-hi,#ffe27a);font:700 14px var(--f-body,inherit)}
+</style>
+<div id="zlock" role="dialog" aria-modal="true" aria-labelledby="zlTitle" hidden>
+  <form class="zlbox" id="zlForm" autocomplete="off">
+    <h2 id="zlTitle">Area di Adelice</h2>
+    <p>Questa parte è privata. Scrivi la password.</p>
+    <input id="zlPass" type="password" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password">
+    <div class="zlerr" id="zlErr" aria-live="polite"></div>
+    <div class="zlrow"><button type="button" class="zlno" id="zlNo">Annulla</button><button type="submit" class="zlok">Entra</button></div>
+  </form>
+</div>
+<script>
+(function(){
+  /* Impostazioni chiuse: si entra solo con la password di Adelice (resta aperta 30 giorni su quel telefono) */
+  var HASH='bbbc65575b4f643dc5aa022cc1c460dd3c9c55a35ace915d3738ee5ec4bf73e5', KEY='zAdmOk', DAYS=30;
+  var box=document.getElementById('zlock'), form=document.getElementById('zlForm'), inp=document.getElementById('zlPass'), err=document.getElementById('zlErr');
+  var admin=document.getElementById('sheet-admin');
+  function ok(){ try{ var v=JSON.parse(localStorage.getItem(KEY)||'null'); return v&&v.h===HASH&&v.t>Date.now(); }catch(e){ return false; } }
+  function remember(){ try{ localStorage.setItem(KEY,JSON.stringify({h:HASH,t:Date.now()+DAYS*864e5})); }catch(e){} }
+  function forget(){ try{ localStorage.removeItem(KEY); }catch(e){} }
+  function sha(t){ var d=new TextEncoder().encode(t); return crypto.subtle.digest('SHA-256',d).then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join(''); }); }
+  var pending=null;
+  function ask(btn){ pending=btn; err.textContent=''; inp.value=''; box.hidden=false; setTimeout(function(){ inp.focus(); },50); }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('#openAdmin');
+    if(!b||ok()) return;
+    e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); ask(b);
+  },true);
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!(window.crypto&&crypto.subtle)){ err.textContent='Apri l\'app dal suo indirizzo https.'; return; }
+    sha(inp.value).then(function(h){
+      if(h===HASH){ remember(); box.hidden=true; inp.value=''; if(pending) pending.click(); }
+      else { err.textContent='Password sbagliata'; inp.select(); }
+    });
+  });
+  document.getElementById('zlNo').addEventListener('click',function(){ box.hidden=true; inp.value=''; });
+  /* sicurezza in più: se l'area si apre senza password, si richiude */
+  if(admin){
+    new MutationObserver(function(){ if(!admin.hidden&&!ok()){ admin.hidden=true; var bk=document.getElementById('back'); if(bk) bk.hidden=true; ask(document.getElementById('openAdmin')); } }).observe(admin,{attributes:true,attributeFilter:['hidden']});
+    /* tasto per richiudere a chiave dentro l'area */
+    var inner=admin.querySelector('.inner')||admin, lo=document.createElement('button');
+    lo.type='button'; lo.className='zlockout'; lo.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Chiudi a chiave';
+    lo.addEventListener('click',function(){ forget(); admin.hidden=true; var bk=document.getElementById('back'); if(bk) bk.hidden=true; });
+    inner.insertBefore(lo,inner.firstChild);
+  }
+})();
+</script>
+
 </body></html>
 </body></html>
