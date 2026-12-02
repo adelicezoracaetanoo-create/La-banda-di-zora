@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "Com.labandadizora.app",
+        "sha256_cert_fingerprints": ["F2:62:9C:BE:D1:4D:B2:FA:79:FE:2C:7B:61:0F:26:46:4D:D4:7E:52:60:CD:83:38:DC:C3:15:81:8E:8C:D6:BF"]
+      }
+    }]
