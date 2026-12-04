@@ -36,6 +36,8 @@
   ],
   "dir": "ltr",
   "display_override": [
+    "window-controls-overlay",
+    "tabbed",
     "standalone",
     "minimal-ui"
   ],
@@ -43,8 +45,8 @@
   "related_applications": [
     {
       "platform": "play",
-      "url": "https://play.google.com/store/apps/details?id=com.labandadizora.app",
-      "id": "com.labandadizora.app"
+      "url": "https://play.google.com/store/apps/details?id=com.labandadizora",
+      "id": "com.labandadizora"
     }
   ],
   "launch_handler": {
