@@ -2907,6 +2907,19 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   box.addEventListener('wheel',function(e){ e.preventDefault(); zoomAt(e.clientX,e.clientY,s*(e.deltaY<0?1.15:1/1.15)); },{passive:false});
 })();
 </script>
+<!-- ===== Aggiornamento 4 dicembre: niente doppioni ===== -->
+<style>
+/* pagina Canzoni: il riquadro "La pausa di Zora" c'era due volte, resta solo il primo */
+#screen-canzoni > .rules ~ .rules{display:none!important}
+</style>
+<script>
+(function(){
+  /* nel Menu tolgo le voci che ci sono già sullo schermo: Lingua (tasto Lingue in alto) e La casetta di Zora (tasto Casetta in basso) */
+  function pulisci(){ document.querySelectorAll('.zmitem').forEach(function(b){ var t=(b.textContent||'').trim(); if(/^🌍\s*Lingua/.test(t)||/^🏠\s*La casetta di Zora/.test(t)) b.remove(); }); }
+  pulisci(); new MutationObserver(pulisci).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
 
 
 </body></html>
