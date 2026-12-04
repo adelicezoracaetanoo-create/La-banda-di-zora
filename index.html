@@ -2850,6 +2850,64 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   }
 })();
 </script>
+<!-- ===== Aggiornamento 4 dicembre: tocca una foto e si apre grande (con zoom a due dita); cartoni in un posto solo ===== -->
+<style>
+#zfoto{position:fixed;inset:0;z-index:90;background:rgba(6,12,32,.94);display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden}
+#zfoto[hidden]{display:none}
+#zfoto img,#zfoto video{max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none}
+#zfoto .zfx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:rgba(80,115,195,.6);color:#ffe27a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#introImg,#dogBig img,#dogBig video,img[data-zoom]{cursor:zoom-in}
+/* i cartoni stanno in un posto solo: gli episodi uno a uno (toccandone uno si apre la TV a schermo intero) */
+.tvwrap{display:none!important}
+</style>
+<div id="zfoto" role="dialog" aria-modal="true" aria-label="Foto grande" hidden>
+  <img id="zfImg" alt="">
+  <button type="button" class="zfx" id="zfX" aria-label="Chiudi"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<script>
+(function(){
+  var box=document.getElementById('zfoto'), im=document.getElementById('zfImg'), pic=im;
+  var s=1,x=0,y=0,pts={},start=null,lastTap=0;
+  function apply(){ im.style.transform='translate('+x+'px,'+y+'px) scale('+s+')'; }
+  function reset(){ s=1; im.style.position=''; im.style.transform=''; var r=im.getBoundingClientRect(); x=r.left; y=r.top; im.style.position='absolute'; im.style.left='0'; im.style.top='0'; apply(); }
+  function open(t){ var src=t.currentSrc||t.src, alt=t.alt||t.getAttribute('aria-label')||'';
+    if(t.tagName==='VIDEO'){ var v=document.createElement('video'); v.muted=true; v.loop=true; v.autoplay=true; v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('disablepictureinpicture',''); v.setAttribute('controlslist','nodownload'); v.src=src; v.id='zfImg'; im.replaceWith(v); im=v; v.addEventListener('loadedmetadata',reset,{once:true}); v.play&&v.play().catch(function(){}); }
+    else { if(im!==pic){ im.replaceWith(pic); im=pic; } im.src=src; im.alt=alt; }
+    im.style.position=''; im.style.transform=''; box.hidden=false; document.documentElement.style.overflow='hidden';
+    if(im.tagName==='IMG'){ if(im.complete) reset(); else im.onload=reset; } }
+  function close(){ box.hidden=true; if(im.tagName==='VIDEO'){ im.pause(); im.replaceWith(pic); im=pic; } im.removeAttribute('src'); document.documentElement.style.overflow=''; pts={}; }
+  /* quali foto si aprono grandi: la copertina, la foto grande di ogni personaggio, e ogni foto con data-zoom */
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||(t.tagName!=='IMG'&&!(t.tagName==='VIDEO'&&t.closest('#dogBig')))) return;
+    if(!(t.id==='introImg'||t.closest('#dogBig')||t.hasAttribute('data-zoom'))) return;
+    e.preventDefault(); e.stopPropagation(); open(t);
+  },true);
+  document.getElementById('zfX').addEventListener('click',close);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!box.hidden) close(); });
+  function zoomAt(cx,cy,ns){ ns=Math.max(1,Math.min(6,ns)); x=cx-(cx-x)*ns/s; y=cy-(cy-y)*ns/s; s=ns; if(s===1) reset(); else apply(); }
+  box.addEventListener('pointerdown',function(e){
+    if(e.target.closest('.zfx')) return;
+    box.setPointerCapture(e.pointerId); pts[e.pointerId]={x:e.clientX,y:e.clientY};
+    var k=Object.keys(pts);
+    if(k.length===2){ var a=pts[k[0]],b=pts[k[1]]; start={d:Math.hypot(a.x-b.x,a.y-b.y),s:s,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,x:x,y:y}; }
+    else { start={px:e.clientX,py:e.clientY,x:x,y:y,moved:false};
+      var now=Date.now(); if(now-lastTap<300){ zoomAt(e.clientX,e.clientY,s>1?1:2.5); lastTap=0; } else lastTap=now; }
+  });
+  box.addEventListener('pointermove',function(e){
+    if(!pts[e.pointerId]||!start) return; pts[e.pointerId]={x:e.clientX,y:e.clientY}; var k=Object.keys(pts);
+    if(k.length===2&&start.d){ var a=pts[k[0]],b=pts[k[1]], ns=Math.max(1,Math.min(6,start.s*Math.hypot(a.x-b.x,a.y-b.y)/start.d));
+      x=start.cx-(start.cx-start.x)*ns/start.s; y=start.cy-(start.cy-start.y)*ns/start.s; s=ns; apply(); }
+    else if(k.length===1&&start.px!==undefined){ var dx=e.clientX-start.px, dy=e.clientY-start.py; if(Math.abs(dx)+Math.abs(dy)>6) start.moved=true; if(s>1){ x=start.x+dx; y=start.y+dy; apply(); } }
+  });
+  function up(e){ var wasTap=start&&start.px!==undefined&&!start.moved; delete pts[e.pointerId];
+    if(Object.keys(pts).length===0){ if(s<=1.02) reset();
+      /* un tocco fuori dalla foto, quando non è ingrandita, la chiude */
+      if(wasTap&&s<=1.02&&e.target===box) close(); start=null; } }
+  box.addEventListener('pointerup',up); box.addEventListener('pointercancel',up);
+  box.addEventListener('wheel',function(e){ e.preventDefault(); zoomAt(e.clientX,e.clientY,s*(e.deltaY<0?1.15:1/1.15)); },{passive:false});
+})();
+</script>
+
 
 </body></html>
 </body></html>
