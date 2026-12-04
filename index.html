@@ -2856,7 +2856,7 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
 #zfoto[hidden]{display:none}
 #zfoto img,#zfoto video{max-width:100vw;max-height:100vh;object-fit:contain;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none}
 #zfoto .zfx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:rgba(80,115,195,.6);color:#ffe27a;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#introImg,#dogBig img,#dogBig video,img[data-zoom]{cursor:zoom-in}
+#introImg,.logoZ,#dogBig img,#dogBig video,img[data-zoom]{cursor:zoom-in}
 /* i cartoni stanno in un posto solo: gli episodi uno a uno (toccandone uno si apre la TV a schermo intero) */
 .tvwrap{display:none!important}
 </style>
@@ -2869,7 +2869,10 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   var box=document.getElementById('zfoto'), im=document.getElementById('zfImg'), pic=im;
   var s=1,x=0,y=0,pts={},start=null,lastTap=0;
   function apply(){ im.style.transform='translate('+x+'px,'+y+'px) scale('+s+')'; }
-  function reset(){ s=1; im.style.position=''; im.style.transform=''; var r=im.getBoundingClientRect(); x=r.left; y=r.top; im.style.position='absolute'; im.style.left='0'; im.style.top='0'; apply(); }
+  function reset(){ s=1; im.style.position=''; im.style.transform=''; im.style.width='';
+    /* le foto piccole (come il logo) si allargano fino a riempire lo schermo */
+    var nw=im.naturalWidth||im.videoWidth, nh=im.naturalHeight||im.videoHeight; if(nw&&nh){ im.style.width=Math.min(innerWidth, innerHeight*nw/nh)+'px'; im.style.height='auto'; }
+    var r=im.getBoundingClientRect(); x=r.left; y=r.top; im.style.position='absolute'; im.style.left='0'; im.style.top='0'; apply(); }
   function open(t){ var src=t.currentSrc||t.src, alt=t.alt||t.getAttribute('aria-label')||'';
     if(t.tagName==='VIDEO'){ var v=document.createElement('video'); v.muted=true; v.loop=true; v.autoplay=true; v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('disablepictureinpicture',''); v.setAttribute('controlslist','nodownload'); v.src=src; v.id='zfImg'; im.replaceWith(v); im=v; v.addEventListener('loadedmetadata',reset,{once:true}); v.play&&v.play().catch(function(){}); }
     else { if(im!==pic){ im.replaceWith(pic); im=pic; } im.src=src; im.alt=alt; }
@@ -2879,7 +2882,7 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   /* quali foto si aprono grandi: la copertina, la foto grande di ogni personaggio, e ogni foto con data-zoom */
   document.addEventListener('click',function(e){
     var t=e.target; if(!t||(t.tagName!=='IMG'&&!(t.tagName==='VIDEO'&&t.closest('#dogBig')))) return;
-    if(!(t.id==='introImg'||t.closest('#dogBig')||t.hasAttribute('data-zoom'))) return;
+    if(!(t.id==='introImg'||t.classList.contains('logoZ')||t.closest('#dogBig')||t.hasAttribute('data-zoom'))) return;
     e.preventDefault(); e.stopPropagation(); open(t);
   },true);
   document.getElementById('zfX').addEventListener('click',close);
@@ -2919,6 +2922,14 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   pulisci(); new MutationObserver(pulisci).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
+<!-- ===== Aggiornamento 4 dicembre: barra in basso più ariosa, Impostazioni solo con l'ingranaggio ===== -->
+<style>
+.tabs .wrap,.tabs .wrap.z5{gap:26px!important}
+.tabs .tab.zsettings{width:56px!important;font-size:0!important;justify-content:center}
+.tabs .tab.zsettings span{display:none!important}
+.tabs .tab.zsettings svg{width:26px!important;height:26px!important}
+</style>
+
 
 
 
