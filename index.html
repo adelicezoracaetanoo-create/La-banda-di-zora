@@ -2990,7 +2990,7 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
 
 </body></html>
 <script>/* Indirizzo del cervello di ZA.IA (Cloudflare Worker). Finché è vuoto, la Casetta resta in prova e non invia niente. */
-window.ZAIA_CERVELLO = '';</script>
+window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
 <!-- ===== ZA.IA il cervello (4 dicembre): chat nell'Area di Adelice, risponde tramite il Worker di Cloudflare ===== -->
 <style>
 #zbrain{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;border:1.2px solid rgba(232,184,74,.85);background:linear-gradient(160deg,rgba(40,70,140,.55),rgba(22,41,90,.55))}
@@ -3119,6 +3119,24 @@ window.ZAIA_CERVELLO = '';</script>
       var u=c.toDataURL('image/jpeg',.82); window.zCasettaFoto={base64:u.split(',')[1]}; im.src=u; prev.hidden=false; }; i.src=r.result; };
     r.readAsDataURL(file); };
   document.getElementById('dogPhotoX').onclick=function(){ window.zCasettaFoto=null; f.value=''; prev.hidden=true; };
+})();
+</script>
+<!-- ===== Aggiornamento 6 dicembre: in alto uno schermo grande con un episodio (un tocco e parte), sotto gli episodi piccoli ===== -->
+<style>
+.tvwrap{display:block!important}
+#tvscreen{aspect-ratio:1/1;max-height:80vh}
+#tvposter{background-size:cover;background-position:center;cursor:pointer}
+#tvposter .tvthumbs{display:none}
+#tvnow{color:var(--gold-hi,#ffe9a0);font-size:18px}
+</style>
+<script>
+(function(){
+  var first=document.querySelector('.eprow .ep[data-ep="0"]'), poster=document.getElementById('tvposter'), now=document.getElementById('tvnow');
+  if(!first||!poster) return;
+  poster.style.backgroundImage=first.style.backgroundImage;
+  var t=first.querySelector('.eptag');
+  if(now) now.textContent=t?t.textContent:'Episodio 1';
+  var pb=document.getElementById('tvplay'); if(pb) pb.setAttribute('aria-label','Guarda l\'episodio');
 })();
 </script>
 </body></html>
