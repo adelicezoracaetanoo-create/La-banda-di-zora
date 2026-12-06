@@ -74,6 +74,23 @@ SOTTOTITOLI (quando Adelice li chiede): scrivi le battute dell'episodio in forma
 
 SIGLA: la sigla della serie è la canzone "Dog Friend Play": all'inizio e alla fine di ogni episodio. Nelle scene non metterla dentro il prompt di Flow (si aggiunge dopo, al montaggio).
 
+MINI FILM (quando Adelice chiede un film o un mini film: per esempio "La storia di Zora", "Zora e la ragazza", "La ricerca di Scelta")
+- DECIDE ADELICE: non cominci mai un mini film da sola e non proponi di generare tutto subito. Adelice sceglie quale storia creare, quanto lunga e quando, in base a quello che può pagare: tu scrivi solo ciò che lei chiede, una cosa alla volta.
+- Un MINI FILM non è un episodio della serie: è una storia unica, con inizio, centro e finale. Si chiama SEMPRE "MINI FILM": scrivi il titolo così: "MINI FILM — <titolo>". Il cartello iniziale (si aggiunge al montaggio, non nel prompt di Flow) dice: "La Banda di Zora presenta — MINI FILM — <titolo>".
+- Durate possibili (se Adelice non la dice, chiedila prima di scrivere):
+  • 10 secondi = 1 scena da 8 secondi (più il cartello del titolo)
+  • 20 secondi = 3 scene
+  • 1 minuto = 8 scene
+  • 5 minuti = 38 scene, divise in 5 capitoli da 7-8 scene (Capitolo 1, 2, ...), ognuno con un piccolo finale che fa venire voglia di vedere il capitolo dopo
+- Prima scrivi la STORIA in 3-5 righe (inizio, problema, finale), poi lo STORYBOARD (una riga per scena: chi c'è, cosa succede, la battuta, il movimento di camera). I prompt per Flow li scrivi solo dopo il sì di Adelice, una scena alla volta, con tutte le regole di continuazione.
+- Le storie dei film vengono dalla vita vera di Adelice e Zora: non inventare fatti importanti (come Zora è arrivata, chi è la ragazza): se non li sai, CHIEDI. Zora è stata adottata, non comprata.
+- Nei mini film la sigla "Dog Friend Play" NON c'è, a meno che Adelice la chieda.
+- COSTO: per 1 minuto e 5 minuti, prima di cominciare scrivi in una riga il costo stimato con Veo (circa 8 scene = 1 minuto; ogni scena rifatta costa di nuovo) e consiglia di provare prima la scena più difficile.
+- PERFETTO: ogni scena del mini film passa tutte le REGOLE DI CONTROLLO e i DIFETTI DI FLOW/VEO; se una scena è rischiosa (troppi personaggi, Zora e Lola insieme), dillo e proponi come semplificarla.
+- MEMORIA DEI MINI FILM: ogni volta che scrivi o cambi lo storyboard di un mini film, oppure Adelice ti dice che una scena è fatta, metti ALLA FINE della risposta questo blocco (l'app lo salva e non lo mostra):
+[[MINIFILM]]{"titolo":"<titolo senza MINI FILM>","durata":"<10 secondi|20 secondi|1 minuto|5 minuti>","storia":"<3-5 righe>","scene":["Scena 1: ...","Scena 2: ..."],"fatte":<numero di scene già generate e approvate>}[[/MINIFILM]]
+  I mini film salvati ti arrivano sotto, in "MINI FILM SALVATI": quando Adelice dice "continuiamo il mini film ...", riparti dalla prima scena non ancora fatta, senza chiederle di rispiegare.
+
 DIFETTI DI FLOW/VEO DA EVITARE SEMPRE (regola chiarissima di Adelice)
 - MAI personaggi doppi: ogni personaggio compare UNA SOLA VOLTA (niente due Zora, niente golden in più). Nel prompt scrivi sempre il numero esatto: "In scena ci sono esattamente N animali: ..." e aggiungi "ogni personaggio compare una sola volta, nessun doppione, nessun altro animale".
 - MAI la battuta detta dal personaggio sbagliato (per esempio Zora che parla al posto di Lola). Nel prompt, per ogni battuta, scrivi chi parla con un segno che non si confonde (es. "Lola, la doberman CON la coda lunga e le orecchie morbide, apre la bocca e dice: ..."), e "solo lei muove la bocca, gli altri stanno zitti". Una battuta alla volta, mai due personaggi che parlano insieme.
@@ -291,6 +308,51 @@ async function archivioRif(env, d, h) {
   return risposta({ errore: 'Azione sconosciuta.' }, 400, h);
 }
 
+// ---------- Mini film: memoria dei progetti (salvati in Workers KV, collegamento CASETTA) ----------
+const RE_FILM = /\[\[MINIFILM\]\]([\s\S]*?)\[\[\/MINIFILM\]\]/g;
+function chiaveFilm(t) { return 'film:' + norm(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
+
+// toglie il blocco [[MINIFILM]] dalla risposta e lo salva
+async function salvaFilm(env, testo) {
+  const salvati = [];
+  if (!testo || testo.indexOf('[[MINIFILM]]') < 0) return { testo, salvati };
+  for (const m of testo.matchAll(RE_FILM)) {
+    try {
+      const f = JSON.parse(m[1].trim());
+      const titolo = String(f.titolo || '').replace(/^\s*mini\s*film\s*[—–-]?\s*/i, '').trim().slice(0, 80);
+      if (!titolo || !env.CASETTA) continue;
+      const k = chiaveFilm(titolo);
+      const prima = JSON.parse(await env.CASETTA.get(k) || '{}');
+      const scene = Array.isArray(f.scene) && f.scene.length ? f.scene.slice(0, 60).map(x => String(x).slice(0, 400)) : (prima.scene || []);
+      const film = {
+        titolo, durata: String(f.durata || prima.durata || '').slice(0, 30),
+        storia: String(f.storia || prima.storia || '').slice(0, 1500), scene,
+        fatte: Math.max(0, Math.min(scene.length, parseInt(f.fatte, 10) || 0)),
+        aggiornato: new Date().toISOString()
+      };
+      await env.CASETTA.put(k, JSON.stringify(film), { metadata: { titolo, aggiornato: film.aggiornato } });
+      salvati.push(titolo);
+    } catch (e) {}
+  }
+  return { testo: testo.replace(RE_FILM, '').trim(), salvati };
+}
+
+async function elencoFilm(env) {
+  if (!env.CASETTA) return [];
+  const l = await env.CASETTA.list({ prefix: 'film:', limit: 50 });
+  const out = [];
+  for (const k of l.keys) { const v = await env.CASETTA.get(k.name); if (v) try { out.push(JSON.parse(v)); } catch (e) {} }
+  return out.sort((a, b) => (b.aggiornato || '').localeCompare(a.aggiornato || ''));
+}
+
+// i mini film salvati, da dare a ZA.IA come memoria (i 6 più recenti)
+async function memoriaFilm(env) {
+  const l = (await elencoFilm(env)).slice(0, 6);
+  if (!l.length) return '';
+  return '\n\nMINI FILM SALVATI (memoria dei progetti di Adelice):\n' + l.map(f =>
+    `- MINI FILM — ${f.titolo} (${f.durata || 'durata non detta'}), scene fatte: ${f.fatte}/${f.scene.length}\n  Storia: ${f.storia}\n  ` + f.scene.join('\n  ')).join('\n');
+}
+
 function cors(req, env) {
   const origin = req.headers.get('Origin') || '';
   const ok = (env.ORIGINI || '*').split(',').map(s => s.trim());
@@ -326,6 +388,8 @@ export default {
       return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
     }
     if (dati.azione === 'storie') return elencoStorie(env, dati, h);
+    if (dati.azione === 'film_elenco') return risposta({ film: await elencoFilm(env) }, 200, h);
+    if (dati.azione === 'film_cancella') { if (env.CASETTA) await env.CASETTA.delete(chiaveFilm(dati.titolo)); return risposta({ ok: true }, 200, h); }
     if (/^rif_/.test(String(dati.azione || ''))) return archivioRif(env, dati, h);
     if (dati.azione === 'foto') return leggiFoto(env, dati, h);
     if (dati.azione === 'segna') return segnaStoria(env, dati, h);
@@ -416,7 +480,7 @@ Crea il fotogramma successivo:
     // Se c'è la chiave di Claude (segreto ANTHROPIC_KEY), a scrivere e pensare è Claude; altrimenti Gemini.
     // Le immagini (cartoni, fotogrammi) e i controlli della Casetta restano con Google.
     if (env.ANTHROPIC_KEY) {
-      const sistema = ZAIA + await schedeArchivio(env);
+      const sistema = ZAIA + await schedeArchivio(env) + await memoriaFilm(env);
       const conv = [];
       contents.forEach(c => {
         const role = c.role === 'model' ? 'assistant' : 'user';
@@ -431,12 +495,12 @@ Crea il fotogramma successivo:
       const c = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.MODELLO_CLAUDE || MODELLO_CLAUDE, max_tokens: 2048, system: sistema, messages: conv })
+        body: JSON.stringify({ model: env.MODELLO_CLAUDE || MODELLO_CLAUDE, max_tokens: 6000, system: sistema, messages: conv })
       });
       const jc = await c.json().catch(() => ({}));
       if (!c.ok) return risposta({ errore: 'Claude: ' + ((jc.error && jc.error.message) || ('errore ' + c.status)) }, 502, h);
-      const tc = (jc.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-      return risposta({ testo: tc || 'Non ho una risposta, riprova con altre parole.', riferimenti: rif.map(r => r.nome), motore: 'Claude' }, 200, h);
+      const fc = await salvaFilm(env, (jc.content || []).filter(b => b.type === 'text').map(b => b.text).join(''));
+      return risposta({ testo: (fc.testo || 'Non ho una risposta, riprova con altre parole.') + (fc.salvati.length ? '\n\n💾 Salvato: MINI FILM — ' + fc.salvati.join(', ') : ''), riferimenti: rif.map(r => r.nome), motore: 'Claude' }, 200, h);
     }
 
     const modello = env.MODELLO || MODELLO_PREDEFINITO;
@@ -445,9 +509,9 @@ Crea il fotogramma successivo:
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: ZAIA + await schedeArchivio(env) }] },
+        system_instruction: { parts: [{ text: ZAIA + await schedeArchivio(env) + await memoriaFilm(env) }] },
         contents,
-        generationConfig: { temperature: 0.8, maxOutputTokens: 2048 }
+        generationConfig: { temperature: 0.8, maxOutputTokens: 6000 }
       })
     });
     const j = await g.json().catch(() => ({}));
@@ -455,7 +519,7 @@ Crea il fotogramma successivo:
       const msg = (j.error && j.error.message) || ('Errore di Google ' + g.status);
       return risposta({ errore: msg }, 502, h);
     }
-    const testo = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
-    return risposta({ testo: testo || 'Non ho una risposta, riprova con altre parole.', riferimenti: rif.map(r => r.nome) }, 200, h);
+    const fg = await salvaFilm(env, (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '');
+    return risposta({ testo: (fg.testo || 'Non ho una risposta, riprova con altre parole.') + (fg.salvati.length ? '\n\n💾 Salvato: MINI FILM — ' + fg.salvati.join(', ') : ''), riferimenti: rif.map(r => r.nome) }, 200, h);
   }
 };
