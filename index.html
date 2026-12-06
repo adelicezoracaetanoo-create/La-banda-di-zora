@@ -568,6 +568,12 @@ body { color: var(--fg); }
         <textarea id="story" placeholder="Per esempio: Briciola ha rubato un calzino e l'ha portato in giro per tutto il parco, fiera come una regina."></textarea>
         <div class="count"><span id="count">0</span> / 45 parole</div>
       </div>
+      <div id="photoField">
+        <label for="dogPhoto">La foto del tuo animale (facoltativa)</label>
+        <p class="photoRule">Solo animali: cani, gatti, scoiattoli, lucertole… <b>Niente persone e niente bambini</b>, nemmeno una mano. Le foto con persone vengono rifiutate.</p>
+        <input id="dogPhoto" type="file" accept="image/*">
+        <div id="dogPhotoPrev" hidden><img id="dogPhotoImg" alt="La foto scelta"><button type="button" id="dogPhotoX">Togli la foto</button></div>
+      </div>
       <label class="check" for="adult"><input type="checkbox" id="adult"><span>Sono un adulto e scrivo io questa storia.</span></label>
       <p class="msg" id="storyMsg" aria-live="polite"></p>
       <button class="btn" type="submit" id="sendStory">Manda la storia</button>
@@ -658,7 +664,9 @@ body { color: var(--fg); }
               <button type="button" data-q="Controlla questo fotogramma: Zora e gli altri cani sono giusti?" data-img="1">🖼️ Controlla immagine</button>
               <button type="button" data-q="Dammi tre idee per un nuovo episodio della Banda di Zora, ognuna in due righe.">💡 Idee episodio</button>
               <button type="button" id="zbToon">🎨 Trasforma in cartone</button>
+              <button type="button" id="zbStBtn">🏠 Storie della Casetta</button>
             </div>
+            <div id="zbStories" hidden></div>
             <div id="zbLog" aria-live="polite"></div>
             <div id="zbToonOpt" hidden><label class="zbchk"><input type="checkbox" id="zbMedal"> con la medaglietta Z della Banda</label><label class="zbchk"><input type="checkbox" id="zbOnly"> solo gli animali (togli le persone)</label><span class="zbhint" style="color:#fff4c2;font-weight:700">Regola per gli utenti: solo animali, mai persone né bambini. Tu invece puoi trasformare qualsiasi foto.</span><span class="zbhint">Allega la foto e premi Invia. Puoi scrivere una richiesta (per esempio: "sullo sfondo un prato in primavera").</span></div>
             <div id="zbImgWrap" hidden><img id="zbImg" alt="Immagine allegata"><button type="button" id="zbImgX" aria-label="Togli immagine">✕</button></div>
@@ -1375,7 +1383,7 @@ body { color: var(--fg); }
     var already = lastMonth() === monthNow();
     $('#storyForm').hidden = already;
     $('#storyDone').hidden = !already;
-    if (already) $('#doneText').textContent = 'Hai già raccontato la storia di questo mese. Torna il mese prossimo. In questa anteprima la storia non è stata inviata.';
+    if (already) $('#doneText').textContent = 'Hai già raccontato la storia di questo mese. Torna il mese prossimo.' + (window.ZAIA_CERVELLO ? '' : ' In questa anteprima la storia non è stata inviata.');
   }
   $('#storyForm').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1386,6 +1394,23 @@ body { color: var(--fg); }
     if (p) { msg.textContent = p; return; }
     if (!$('#adult').checked) { msg.textContent = 'Conferma che sei un adulto.'; return; }
     msg.textContent = '';
+    if (window.ZAIA_CERVELLO) {
+      /* Casetta aperta: la storia (e la foto dell'animale) va davvero ad Adelice, passando dai controlli di ZA.IA */
+      if (words(text).length < 10) { msg.textContent = 'Racconta un po\' di più: servono almeno 10 parole.'; return; }
+      var btn = $('#sendStory'); btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Invio in corso… ZA.IA controlla la storia' + (window.zCasettaFoto ? ' e la foto.' : '.');
+      fetch(window.ZAIA_CERVELLO, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ azione: 'storia', nome: $('#dogName').value.trim(), storia: text, adulto: true, foto: window.zCasettaFoto || null }) })
+        .then(function (r) { return r.json().catch(function () { return { errore: 'Qualcosa non ha funzionato, riprova.' }; }); })
+        .then(function (j) {
+          if (j.errore) { msg.className = 'msg err'; msg.textContent = j.errore; return; }
+          setMonth(monthNow());
+          $('#storyForm').hidden = true; $('#storyDone').hidden = false;
+          $('#doneText').textContent = 'Grazie! La tua storia è arrivata ad Adelice. Ogni domenica alle cinque una storia diventa un cartone.';
+        })
+        .catch(function () { msg.className = 'msg err'; msg.textContent = 'Non c\'è connessione. Riprova tra poco.'; })
+        .then(function () { btn.disabled = false; });
+      return;
+    }
     setMonth(monthNow());
     $('#storyForm').hidden = true;
     $('#storyDone').hidden = false;
@@ -2964,6 +2989,8 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
 
 
 </body></html>
+<script>/* Indirizzo del cervello di ZA.IA (Cloudflare Worker). Finché è vuoto, la Casetta resta in prova e non invia niente. */
+window.ZAIA_CERVELLO = '';</script>
 <!-- ===== ZA.IA il cervello (4 dicembre): chat nell'Area di Adelice, risponde tramite il Worker di Cloudflare ===== -->
 <style>
 #zbrain{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;border:1.2px solid rgba(232,184,74,.85);background:linear-gradient(160deg,rgba(40,70,140,.55),rgba(22,41,90,.55))}
@@ -2977,6 +3004,8 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
 .zbm.err{color:#ffb4b4}.zbm .zbcopy{display:block;margin-top:8px;border:1px solid rgba(232,184,74,.7);background:none;color:#ffe27a;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
 .zbrow{display:flex;gap:6px;align-items:flex-end}.zbrow textarea{flex:1;resize:none}.zbclip{font-size:24px;cursor:pointer;padding:6px}
 #zbImgWrap{position:relative;align-self:flex-start}#zbImg{max-width:120px;max-height:120px;border-radius:12px;display:block}#zbImgX{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:#c0392b;color:#fff;cursor:pointer}
+#photoField{display:flex;flex-direction:column;gap:6px}.photoRule{margin:0;font-size:14px;color:#fff4c2}#dogPhotoPrev{display:flex;gap:10px;align-items:center}#dogPhotoPrev[hidden]{display:none}#dogPhotoImg{max-width:120px;max-height:120px;border-radius:12px}#dogPhotoX{border:1px solid rgba(232,184,74,.7);background:none;color:#ffe27a;border-radius:999px;padding:6px 12px}
+#zbStories{display:flex;flex-direction:column;gap:10px}#zbStories[hidden]{display:none}.zbst{padding:10px 12px;border-radius:16px;background:rgba(10,20,50,.7);border:1px solid rgba(232,184,74,.35);color:#fff}.zbst.scelta{border-color:#ffe27a;box-shadow:0 0 0 1px #ffe27a}.zbst b{color:#ffe27a}.zbst small{display:block;color:#e3c574;margin:2px 0 6px}.zbst p{margin:0 0 6px;white-space:pre-wrap}.zbst img{max-width:100%;border-radius:12px;display:block;margin:6px 0}.zbst .zbact{display:flex;flex-wrap:wrap;gap:6px}.zbst .zbact button{border:1px solid rgba(232,184,74,.7);background:rgba(80,115,195,.45);color:#ffe27a;border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer}
 .zbfoot{display:flex;justify-content:space-between}
 .zbquick button.on{background:rgba(232,184,74,.85);color:#1b2a55}
 #zbToonOpt{display:flex;flex-direction:column;gap:4px}#zbToonOpt[hidden]{display:none}.zbchk{color:#ffe27a;font-size:14px;display:flex;gap:6px;align-items:center}#zbrain .zbchk input{width:20px;height:20px;flex:none;padding:0}
@@ -3043,7 +3072,53 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   $('zbImgX').onclick=function(){ img=null; $('zbImgWrap').hidden=true; };
   $('zbToon').onclick=function(){ setToon(!toon); if(toon&&!img) $('zbFile').click(); };
   Array.prototype.forEach.call(document.querySelectorAll('.zbquick button[data-q]'),function(b){ b.onclick=function(){ setToon(false); $('zbIn').value=b.getAttribute('data-q'); $('zbIn').focus(); if(b.getAttribute('data-img')) $('zbFile').click(); }; });
+  if(!cfg && window.ZAIA_CERVELLO) $('zbUrl').value=window.ZAIA_CERVELLO;
+  /* Storie della Casetta: le vedi, scegli le 4 del mese, trasformi la foto in cartone */
+  function call(body){ return fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify(body)}).then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida'}})}); }
+  function stories(){ var box=$('zbStories'); box.innerHTML='<div class="zbhint">Carico le storie…</div>';
+    call({azione:'storie'}).then(function(j){ box.innerHTML='';
+      if(j.errore){ box.innerHTML='<div class="zbhint">⚠️ '+j.errore.replace(/</g,'&lt;')+'</div>'; return; }
+      var sc=j.storie.filter(function(x){return x.stato==='scelta'}).length;
+      var top=document.createElement('div'); top.className='zbhint'; top.textContent=j.storie.length?('Storie: '+j.storie.length+' · scelte: '+sc+' (4 al mese, una a settimana)'):'Ancora nessuna storia nella Casetta.'; box.appendChild(top);
+      j.storie.forEach(function(st){
+        var c=document.createElement('div'); c.className='zbst'+(st.stato==='scelta'?' scelta':'');
+        var b=document.createElement('b'); b.textContent=(st.stato==='scelta'?'⭐ ':'')+(st.nome||'Senza nome'); c.appendChild(b);
+        var sm=document.createElement('small'); sm.textContent=new Date(st.data).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+(st.foto?' · con foto':''); c.appendChild(sm);
+        var p=document.createElement('p'); p.textContent=st.storia; c.appendChild(p);
+        var a=document.createElement('div'); a.className='zbact'; c.appendChild(a);
+        function btn(t,f){ var x=document.createElement('button'); x.type='button'; x.textContent=t; x.onclick=f; a.appendChild(x); return x; }
+        btn(st.stato==='scelta'?'Togli la stella':'⭐ Scegli',function(){ call({azione:'segna',id:st.id,stato:st.stato==='scelta'?'nuova':'scelta'}).then(stories); });
+        if(st.foto){
+          btn('Vedi foto',function(){ var me=this; call({azione:'foto',id:st.id}).then(function(f){ if(f.errore) return; var im=document.createElement('img'); im.alt='Foto di '+(st.nome||''); im.src='data:image/jpeg;base64,'+f.immagine.base64; c.insertBefore(im,a); me.remove(); }); });
+          btn('🎨 Trasforma in cartone',function(){ call({azione:'foto',id:st.id}).then(function(f){ if(f.errore) return;
+            img={url:'data:image/jpeg;base64,'+f.immagine.base64,tipo:'image/jpeg',base64:f.immagine.base64}; $('zbImg').src=img.url; $('zbImgWrap').hidden=false;
+            setToon(true); $('zbOnly').checked=true; $('zbMedal').checked=true; $('zbIn').value='Cartone per la storia di '+(st.nome||'')+': '+st.storia.slice(0,200);
+            box.hidden=true; $('zbIn').scrollIntoView({block:'center'}); }); });
+        }
+        btn('Cancella',function(){ if(confirm('Cancellare questa storia?')) call({azione:'segna',id:st.id,stato:'cancella'}).then(stories); });
+        box.appendChild(c);
+      });
+    }).catch(function(){ box.innerHTML='<div class="zbhint">⚠️ Non riesco a raggiungere il cervello.</div>'; });
+  }
+  $('zbStBtn').onclick=function(){ var box=$('zbStories'); box.hidden=!box.hidden; if(!box.hidden) stories(); };
   show();
+})();
+</script>
+<script>
+/* Casetta: foto dell'animale (facoltativa). Viene rimpicciolita sul telefono: così pesa poco e perde i dati nascosti (posizione GPS). */
+(function(){
+  var f=document.getElementById('dogPhoto'); if(!f) return;
+  var prev=document.getElementById('dogPhotoPrev'), im=document.getElementById('dogPhotoImg');
+  var proto=document.querySelector('#screen-casetta .proto');
+  if(window.ZAIA_CERVELLO && proto) proto.hidden=true;
+  if(!window.ZAIA_CERVELLO){ document.getElementById('photoField').hidden=true; return; }
+  window.zCasettaFoto=null;
+  f.onchange=function(){ var file=f.files[0]; if(!file) return; var r=new FileReader();
+    r.onload=function(){ var i=new Image(); i.onload=function(){ var s=Math.min(1,1024/Math.max(i.width,i.height)), c=document.createElement('canvas');
+      c.width=Math.round(i.width*s); c.height=Math.round(i.height*s); c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+      var u=c.toDataURL('image/jpeg',.82); window.zCasettaFoto={base64:u.split(',')[1]}; im.src=u; prev.hidden=false; }; i.src=r.result; };
+    r.readAsDataURL(file); };
+  document.getElementById('dogPhotoX').onclick=function(){ window.zCasettaFoto=null; f.value=''; prev.hidden=true; };
 })();
 </script>
 </body></html>

@@ -1,7 +1,8 @@
 // ZA.IA - il cervello (Cloudflare Worker)
 // Riceve le domande dall'Area di Adelice e risponde con Gemini.
 // La chiave di Google NON sta qui: sta nei "Segreti" del Worker (GEMINI_KEY).
-// Anche il codice di accesso sta nei Segreti (CODICE): senza quel codice il cervello non risponde.
+// Anche il codice di accesso sta nei Segreti (CODICE): senza quel codice il cervello risponde solo alla Casetta.
+// Le storie e le foto della Casetta stanno in un archivio Workers KV collegato con il nome CASETTA.
 
 const MODELLO_PREDEFINITO = 'gemini-3.5-flash';
 const MODELLO_IMMAGINI = 'gemini-3.1-flash-image';
@@ -75,6 +76,86 @@ async function chiedi(env, domanda, im) {
   return r.ok ? (t.startsWith('SI') || t.startsWith('SÌ') ? 'SI' : t.startsWith('NO') ? 'NO' : '?') : '?';
 }
 
+// ---------- La Casetta: storie degli utenti (salvate in Workers KV, collegamento CASETTA) ----------
+const PAROLE_MIN = 10, PAROLE_MAX = 45, STORIE_AL_GIORNO = 3;
+
+function problemaTesto(t) {
+  if (/(https?:\/\/|www\.)/i.test(t) || /\b[a-z0-9-]+\.(com|it|net|org|io|app|me|co|eu|info|ly)\b/i.test(t)) return 'Niente link.';
+  if (/@/.test(t)) return 'Niente email o nomi utente.';
+  if (/(?:\+?\d[\s().-]*){7,}/.test(t)) return 'Niente numeri di telefono.';
+  if (/\b(via|viale|corso|piazza|largo)\s+[A-ZÀ-Ý][\wà-ÿ']+\s*,?\s*\d+/.test(t)) return 'Niente indirizzi.';
+  return '';
+}
+
+async function mandaStoria(req, env, d, h) {
+  if (!env.CASETTA) return risposta({ errore: 'La Casetta non è ancora aperta.' }, 503, h);
+  const nome = String(d.nome || '').trim().slice(0, 40);
+  const storia = String(d.storia || '').trim();
+  const parole = (storia.match(/\S+/g) || []).length;
+  if (!d.adulto) return risposta({ errore: 'Conferma che sei un adulto.' }, 400, h);
+  if (parole < PAROLE_MIN || parole > PAROLE_MAX) return risposta({ errore: `La storia deve avere da ${PAROLE_MIN} a ${PAROLE_MAX} parole.` }, 400, h);
+  const p = problemaTesto(storia + ' ' + nome);
+  if (p) return risposta({ errore: p }, 400, h);
+
+  // limite anti-abuso: poche storie al giorno dallo stesso collegamento
+  const ip = req.headers.get('CF-Connecting-IP') || 'x';
+  const giorno = new Date().toISOString().slice(0, 10);
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + giorno)))).slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+  const kLim = `limite:${giorno}:${hash}`;
+  const n = parseInt(await env.CASETTA.get(kLim) || '0', 10);
+  if (n >= STORIE_AL_GIORNO) return risposta({ errore: 'Per oggi hai già mandato abbastanza storie. Riprova domani.' }, 429, h);
+
+  // foto facoltativa: SOLO animali, MAI persone o bambini
+  let foto = null;
+  if (d.foto && d.foto.base64) {
+    if (d.foto.base64.length > 2500000) return risposta({ errore: 'La foto è troppo grande.' }, 400, h);
+    const im = { tipo: 'image/jpeg', base64: d.foto.base64 };
+    const umano = await chiedi(env, "In questa foto c'è un essere umano, un bambino, oppure una parte del corpo umano (volto, mano, braccio, gamba, piede, sagoma)?", im);
+    if (umano !== 'NO') return risposta({ errore: umano === 'SI' ? 'Nella foto c\'è una persona. Nella Casetta si possono mandare solo foto di animali, senza persone né bambini.' : 'Non riesco a controllare la foto. Riprova tra poco.' }, 422, h);
+    const animale = await chiedi(env, "In questa foto c'è almeno un animale (cane, gatto, scoiattolo, lucertola, uccello o altro animale)?", im);
+    if (animale !== 'SI') return risposta({ errore: 'Nella foto non vedo nessun animale. Manda la foto del tuo animale.' }, 422, h);
+    foto = im.base64;
+  }
+
+  const id = Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 8);
+  const scheda = { id, nome, storia, data: new Date().toISOString(), foto: !!foto, stato: 'nuova' };
+  const scade = { expirationTtl: 60 * 60 * 24 * 120 }; // le storie non scelte si cancellano da sole dopo 4 mesi
+  if (foto) await env.CASETTA.put('foto:' + id, foto, scade);
+  await env.CASETTA.put('storia:' + id, JSON.stringify(scheda), { ...scade, metadata: { nome, data: scheda.data, foto: !!foto, stato: 'nuova' } });
+  await env.CASETTA.put(kLim, String(n + 1), { expirationTtl: 60 * 60 * 26 });
+  return risposta({ ok: true }, 200, h);
+}
+
+async function elencoStorie(env, d, h) {
+  if (!env.CASETTA) return risposta({ errore: 'La Casetta non è collegata (manca CASETTA).' }, 503, h);
+  const l = await env.CASETTA.list({ prefix: 'storia:', cursor: d.cursore || undefined, limit: 50 });
+  const storie = [];
+  for (const k of l.keys) {
+    const v = await env.CASETTA.get(k.name);
+    if (v) try { storie.push(JSON.parse(v)); } catch (e) {}
+  }
+  storie.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  return risposta({ storie, cursore: l.list_complete ? null : l.cursor }, 200, h);
+}
+
+async function leggiFoto(env, d, h) {
+  const f = env.CASETTA && await env.CASETTA.get('foto:' + String(d.id || ''));
+  if (!f) return risposta({ errore: 'Foto non trovata.' }, 404, h);
+  return risposta({ immagine: { tipo: 'image/jpeg', base64: f } }, 200, h);
+}
+
+async function segnaStoria(env, d, h) {
+  const k = 'storia:' + String(d.id || '');
+  const v = env.CASETTA && await env.CASETTA.get(k);
+  if (!v) return risposta({ errore: 'Storia non trovata.' }, 404, h);
+  if (d.stato === 'cancella') { await env.CASETTA.delete(k); await env.CASETTA.delete('foto:' + d.id); return risposta({ ok: true }, 200, h); }
+  const s = JSON.parse(v); s.stato = d.stato === 'scelta' ? 'scelta' : 'nuova';
+  // le storie scelte non scadono più
+  await env.CASETTA.put(k, JSON.stringify(s), { metadata: { nome: s.nome, data: s.data, foto: s.foto, stato: s.stato } });
+  if (s.stato === 'scelta' && s.foto) { const f = await env.CASETTA.get('foto:' + s.id); if (f) await env.CASETTA.put('foto:' + s.id, f); }
+  return risposta({ ok: true }, 200, h);
+}
+
 function cors(req, env) {
   const origin = req.headers.get('Origin') || '';
   const ok = (env.ORIGINI || '*').split(',').map(s => s.trim());
@@ -98,23 +179,25 @@ export default {
     if (req.method !== 'POST') return risposta({ ok: true, chi: 'ZA.IA è sveglia' }, 200, h);
 
     const adelice = !!env.CODICE && req.headers.get('X-ZAIA-Codice') === env.CODICE;
-    // Gli utenti (senza il codice di Adelice) possono SOLO trasformare in cartone foto di animali,
-    // e solo quando Adelice accende UTENTI_ATTIVI=si. Per ora è spento.
-    const utente = !adelice && env.UTENTI_ATTIVI === 'si';
-    if (!adelice && !utente) {
-      return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
-    }
     if (!env.GEMINI_KEY) return risposta({ errore: 'Manca la chiave di Google (segreto GEMINI_KEY).' }, 500, h);
 
     let dati;
     try { dati = await req.json(); } catch (e) { return risposta({ errore: 'Richiesta non valida.' }, 400, h); }
 
-    if (utente && dati.azione !== 'cartone') return risposta({ errore: 'Non permesso.' }, 403, h);
+    // Gli UTENTI possono fare una cosa sola: mandare una storia (con foto facoltativa di animali).
+    // Non creano mai cartoni: i cartoni li crea solo Adelice, per le 4 storie che sceglie ogni mese.
+    if (!adelice) {
+      if (dati.azione === 'storia') return mandaStoria(req, env, dati, h);
+      return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
+    }
+    if (dati.azione === 'storie') return elencoStorie(env, dati, h);
+    if (dati.azione === 'foto') return leggiFoto(env, dati, h);
+    if (dati.azione === 'segna') return segnaStoria(env, dati, h);
 
-    // Trasforma una foto in cartone.
-    // Utenti: SEMPRE solo animali, con doppio controllo. Adelice: libera (può scegliere "solo animali").
+
+    // Trasforma una foto in cartone (solo Adelice). Con "solo animali" toglie le persone e controlla due volte.
     if (dati.azione === 'cartone') {
-      const soloAnimali = utente || !!dati.soloAnimali;
+      const soloAnimali = !!dati.soloAnimali;
       const im = dati.immagine;
       if (!im || !im.base64 || im.base64.length > 7000000) return risposta({ errore: 'Allega una foto (non troppo grande).' }, 400, h);
       // 1) nella foto deve esserci almeno un animale
@@ -122,7 +205,7 @@ export default {
       if (animale === 'NO') return risposta({ errore: 'In questa foto non vedo nessun animale. ZA.IA trasforma in cartone solo gli animali.' }, 422, h);
       let testo = CARTONE + (soloAnimali ? '\n' + REGOLA_UTENTI : '');
       if (dati.medaglietta) testo += '\n- Aggiungi al cane un collare dorato elegante con una medaglietta a forma di Z (il simbolo della Banda di Zora).';
-      if (dati.nota && adelice) testo += '\nRichiesta di Adelice: ' + String(dati.nota).slice(0, 1000);
+      if (dati.nota) testo += '\nRichiesta di Adelice: ' + String(dati.nota).slice(0, 1000);
       const gi = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.MODELLO_IMMAGINI || MODELLO_IMMAGINI}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
