@@ -1,0 +1,11 @@
+// ZA.IA - il cervello: configurazione del Worker Cloudflare "za-ia"
+// Le chiavi (GEMINI_KEY, CODICE) NON stanno qui: stanno nei Segreti del Worker.
+{
+  "name": "za-ia",
+  "main": "zaia-cervello.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "kv_namespaces": [
+    { "binding": "CASETTA", "id": "826f3f985f2c426f8067b4eeaa31c893" }
+  ]
+}
