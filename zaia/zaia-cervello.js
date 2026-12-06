@@ -1,11 +1,13 @@
 // ZA.IA - il cervello (Cloudflare Worker)
-// Riceve le domande dall'Area di Adelice e risponde con Gemini.
+// Riceve le domande dall'Area di Adelice e risponde con Claude (se c'è ANTHROPIC_KEY) oppure con Gemini.
 // La chiave di Google NON sta qui: sta nei "Segreti" del Worker (GEMINI_KEY).
+// Facoltativa: ANTHROPIC_KEY (chiave di Claude). Se c'è, la chat e le scene le scrive Claude; immagini e controlli restano a Google.
 // Anche il codice di accesso sta nei Segreti (CODICE): senza quel codice il cervello risponde solo alla Casetta.
 // Le storie e le foto della Casetta stanno in un archivio Workers KV collegato con il nome CASETTA.
 
 const MODELLO_PREDEFINITO = 'gemini-3.5-flash';
 const MODELLO_IMMAGINI = 'gemini-3.1-flash-image';
+const MODELLO_CLAUDE = 'claude-sonnet-5-5'; // si può cambiare con la variabile MODELLO_CLAUDE (per esempio claude-opus-5-5)
 
 const REGOLA_UTENTI = `
 - SOLO ANIMALI: trasforma in cartone soltanto gli animali (cani, gatti, scoiattoli, lucertole, uccelli, qualsiasi animale). NESSUN ESSERE UMANO nell'immagine finale: niente adulti, niente bambini, niente volti, mani, braccia, gambe, sagome o ombre di persone. Se nella foto ci sono persone, cancellale del tutto e ricostruisci lo sfondo al loro posto. Non aggiungere mai persone.`;
@@ -409,6 +411,32 @@ Crea il fotogramma successivo:
       const ultimo = contents[contents.length - 1];
       ultimo.parts.push({ text: 'Foto ufficiali dei personaggi nominati (archivio di Adelice), usale per controllare e descrivere il loro aspetto: ' + rif.map(r => r.nome).join(', ') });
       for (const r of rif) ultimo.parts.push({ text: 'Foto ufficiale di ' + r.nome + ':' + (r.voce ? ' (VOCE di ' + r.nome + ': ' + r.voce + ')' : '') }, { inline_data: { mime_type: r.tipo, data: r.base64 } });
+    }
+
+    // Se c'è la chiave di Claude (segreto ANTHROPIC_KEY), a scrivere e pensare è Claude; altrimenti Gemini.
+    // Le immagini (cartoni, fotogrammi) e i controlli della Casetta restano con Google.
+    if (env.ANTHROPIC_KEY) {
+      const sistema = ZAIA + await schedeArchivio(env);
+      const conv = [];
+      contents.forEach(c => {
+        const role = c.role === 'model' ? 'assistant' : 'user';
+        const blocchi = c.parts.map(p => p.inline_data
+          ? { type: 'image', source: { type: 'base64', media_type: p.inline_data.mime_type, data: p.inline_data.data } }
+          : { type: 'text', text: p.text || ' ' });
+        const prima = conv[conv.length - 1];
+        if (prima && prima.role === role) prima.content.push(...blocchi); else conv.push({ role, content: blocchi });
+      });
+      while (conv.length && conv[0].role !== 'user') conv.shift();
+      if (!conv.length) return risposta({ errore: 'Scrivi qualcosa.' }, 400, h);
+      const c = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: env.MODELLO_CLAUDE || MODELLO_CLAUDE, max_tokens: 2048, system: sistema, messages: conv })
+      });
+      const jc = await c.json().catch(() => ({}));
+      if (!c.ok) return risposta({ errore: 'Claude: ' + ((jc.error && jc.error.message) || ('errore ' + c.status)) }, 502, h);
+      const tc = (jc.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      return risposta({ testo: tc || 'Non ho una risposta, riprova con altre parole.', riferimenti: rif.map(r => r.nome), motore: 'Claude' }, 200, h);
     }
 
     const modello = env.MODELLO || MODELLO_PREDEFINITO;
