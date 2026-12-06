@@ -667,8 +667,20 @@ body { color: var(--fg); }
               <button type="button" data-q="Dammi tre idee per un nuovo episodio della Banda di Zora, ognuna in due righe.">💡 Idee episodio</button>
               <button type="button" id="zbToon">🎨 Trasforma in cartone</button>
               <button type="button" id="zbStBtn">🏠 Storie della Casetta</button>
+              <button type="button" id="zbFrBtn">🎬 Fotogramma per continuare</button>
             </div>
             <div id="zbStories" hidden></div>
+            <div id="zbFrame" hidden>
+              <p class="zbhint">Per continuare in Flow con un personaggio nuovo: ZA.IA prende l'ultimo fotogramma e ci mette dentro chi arriva dalla foto nuova. Poi in Flow usi l'immagine come <b>fotogramma iniziale</b> (Frames to Video).</p>
+              <label class="zbchk" style="flex-direction:column;align-items:flex-start">1. Ultimo fotogramma della scena <input type="file" id="zbFr1" accept="image/*"></label>
+              <img id="zbFr1p" class="zbfrp" alt="Ultimo fotogramma" hidden>
+              <label class="zbchk" style="flex-direction:column;align-items:flex-start">2. Foto nuova (anche 2 o 3: chi entra in scena) <input type="file" id="zbFr2" accept="image/*" multiple></label>
+              <div id="zbFr2p" class="zbfrrow"></div>
+              <textarea id="zbFrNote" rows="2" placeholder="Cosa succede? Es.: entra Lola correndo da destra e si siede vicino a Zora"></textarea>
+              <button class="btn" type="button" id="zbFrGo">🎬 Crea il fotogramma</button>
+              <div id="zbFrOut" class="zbhint" aria-live="polite"></div>
+            </div>
+            
             <div id="zbLog" aria-live="polite"></div>
             <div id="zbToonOpt" hidden><label class="zbchk"><input type="checkbox" id="zbMedal"> con la medaglietta Z della Banda</label><label class="zbchk"><input type="checkbox" id="zbOnly"> solo gli animali (togli le persone)</label><span class="zbhint" style="color:#fff4c2;font-weight:700">Regola per gli utenti: solo animali, mai persone né bambini. Tu invece puoi trasformare qualsiasi foto.</span><span class="zbhint">Allega la foto e premi Invia. Puoi scrivere una richiesta (per esempio: "sullo sfondo un prato in primavera").</span></div>
             <div id="zbImgWrap" hidden><img id="zbImg" alt="Immagine allegata"><button type="button" id="zbImgX" aria-label="Togli immagine">✕</button></div>
@@ -3139,6 +3151,45 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
   var t=first.querySelector('.eptag');
   if(now) now.textContent=t?t.textContent:'Episodio 1';
   var pb=document.getElementById('tvplay'); if(pb) pb.setAttribute('aria-label','Guarda l\'episodio');
+})();
+</script>
+<!-- ===== Aggiornamento 6 dicembre: ZA.IA prepara il fotogramma per continuare la scena con una foto nuova ===== -->
+<style>
+#zbFrame{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(10,20,50,.7);border:1px solid rgba(232,184,74,.35)}#zbFrame[hidden]{display:none}
+#zbFrame input[type=file]{color:#fff4c2;font-size:14px;margin-top:4px}.zbfrp{max-width:140px;max-height:140px;border-radius:12px}.zbfrrow{display:flex;gap:6px;flex-wrap:wrap}.zbfrrow img{width:80px;height:80px;object-fit:cover;border-radius:10px}
+#zbFrOut img{display:block;width:100%;border-radius:12px;margin-top:6px}#zbFrOut a{display:inline-block;margin-top:8px;border:1px solid rgba(232,184,74,.7);color:#ffe27a;border-radius:999px;padding:4px 12px;font-size:13px;text-decoration:none}
+</style>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)}; if(!$('zbFrame')) return;
+  var last=null, nuove=[];
+  function shrink(file){ return new Promise(function(ok,ko){ var r=new FileReader(); r.onload=function(){ var im=new Image(); im.onload=function(){
+      var s=Math.min(1,1280/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height); var u=c.toDataURL('image/jpeg',.85); ok({url:u,tipo:'image/jpeg',base64:u.split(',')[1]}); };
+      im.onerror=ko; im.src=r.result; }; r.onerror=ko; r.readAsDataURL(file); }); }
+  $('zbFrBtn').onclick=function(){ var f=$('zbFrame'); f.hidden=!f.hidden; if(!f.hidden){ $('zbStories').hidden=true; f.scrollIntoView({block:'start'}); } };
+  $('zbFr1').onchange=function(e){ var f=e.target.files[0]; if(!f) return; shrink(f).then(function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; }); };
+  $('zbFr2').onchange=function(e){ var fs=Array.prototype.slice.call(e.target.files,0,3); if(!fs.length) return;
+    Promise.all(fs.map(shrink)).then(function(xs){ nuove=xs; var r=$('zbFr2p'); r.innerHTML=''; xs.forEach(function(x){ var i=document.createElement('img'); i.src=x.url; i.alt='Foto nuova'; r.appendChild(i); }); }); };
+  $('zbFrGo').onclick=function(){
+    var cfg=null; try{cfg=JSON.parse(localStorage.getItem('zaiaBrain')||'null')}catch(e){}
+    var out=$('zbFrOut'), go=$('zbFrGo');
+    if(!cfg){ out.textContent='⚠️ Prima collega ZA.IA (indirizzo e codice qui sopra).'; return; }
+    if(!last){ out.textContent='⚠️ Scegli l\'ultimo fotogramma della scena.'; return; }
+    if(!nuove.length){ out.textContent='⚠️ Scegli almeno una foto nuova.'; return; }
+    go.disabled=true; out.textContent='ZA.IA sta preparando il fotogramma… (ci vuole un po\')';
+    fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify({azione:'fotogramma',immagini:[last].concat(nuove).map(function(x){return {tipo:x.tipo,base64:x.base64}}),nota:$('zbFrNote').value.trim()})})
+      .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
+      .then(function(j){ out.innerHTML='';
+        if(j.errore){ out.textContent='⚠️ '+j.errore; return; }
+        var u='data:'+j.immagine.tipo+';base64,'+j.immagine.base64;
+        var t=document.createElement('div'); t.textContent='Ecco il fotogramma. Salvalo e in Flow mettilo come fotogramma iniziale (Frames to Video), poi incolla il prompt della scena.'; out.appendChild(t);
+        var i=document.createElement('img'); i.src=u; i.alt='Fotogramma per continuare la scena'; out.appendChild(i);
+        var a=document.createElement('a'); a.href=u; a.download='zaia-fotogramma-'+Date.now()+'.png'; a.textContent='Salva immagine'; out.appendChild(a);
+        if(j.testo){ var n=document.createElement('div'); n.textContent=j.testo; out.appendChild(n); } })
+      .catch(function(){ out.textContent='⚠️ Non riesco a raggiungere il cervello. Controlla internet.'; })
+      .then(function(){ go.disabled=false; });
+  };
 })();
 </script>
 </body></html>

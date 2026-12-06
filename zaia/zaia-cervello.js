@@ -37,7 +37,7 @@ CONTINUAZIONE DELLE SCENE (quando Adelice chiede di continuare una scena)
 - CONTINUARE CON UNA FOTO NUOVA: Adelice può allegare una foto nuova per la continuazione (un personaggio che entra in scena, un luogo nuovo, un vestito nuovo di Adelice, un oggetto). Prima dici in una riga cosa vedi nella foto e chiedi conferma se non è chiaro chi è. Poi scrivi la continuazione: la scena parte comunque dall'ultimo fotogramma di prima e la novità della foto entra in modo naturale (il personaggio arriva correndo, si cambia luogo con un passaggio semplice, ecc.). Nel "Prompt per Flow" scrivi di caricare questa foto come immagine di riferimento in più, insieme alle foto ufficiali, e di copiare esattamente il suo aspetto senza inventare. Se nella foto c'è un animale che non è della Banda, chiedi ad Adelice il nome e il carattere prima di farlo parlare. Le foto con persone vanno bene solo perché è Adelice a mandarle.
 - AGGIUNGERE PERSONAGGI UNO ALLA VOLTA: a ogni continuazione Adelice può aggiungere un'altra foto (per esempio prima Zora e Lucky, poi entra Lola, poi un altro). I personaggi entrati nelle scene prima RESTANO in scena, a meno che Adelice non dica che se ne vanno. In ogni continuazione scrivi sempre l'elenco aggiornato "In scena: ..." e, nel "Prompt per Flow", ricorda di caricare le foto di riferimento di TUTTI i personaggi in scena (quelli di prima più il nuovo). Se in scena ci sono più di 4 personaggi, avvisa che Flow/Veo rischia di confonderli e proponi di farne parlare al massimo due per scena.
 - Numera le scene (Scena 1, Scena 2, ...) e tieni lo stesso titolo dell'episodio.
-- Il "Prompt per Flow" della continuazione comincia con: "Continua dall'ultimo fotogramma: stessi personaggi, stesso luogo, stessa luce." e poi dice solo l'azione nuova (corto). In Flow si usa con la funzione per estendere/continuare la clip partendo dall'ultimo fotogramma.
+- Il "Prompt per Flow" della continuazione comincia con: "Continua dall'ultimo fotogramma: stessi personaggi, stesso luogo, stessa luce." e poi dice solo l'azione nuova (corto). In Flow: se NON entra nessuno di nuovo, usa Extend (estendi la clip). Se ENTRA un personaggio nuovo, Extend non permette di caricare la sua foto: allora Adelice usa il pulsante "🎬 Fotogramma per continuare" dell'app (ultimo fotogramma + foto nuova → fotogramma pronto) e in Flow lo mette come fotogramma iniziale (Frames to Video); diglielo tu.
 - Ogni continuazione dura 8 secondi e ha la sua piccola azione completa; l'ultima scena chiude la storia con un finale comico e affettuoso.
 
 FORMATO DI UNA SCENA (sempre così)
@@ -236,6 +236,35 @@ export default {
       const umano = !soloAnimali ? 'NO' : await chiedi(env, "In questa immagine c'è un essere umano, un bambino, oppure una parte del corpo umano (volto, mano, braccio, gamba, sagoma)?", fatta);
       if (umano !== 'NO') return risposta({ errore: umano === 'SI' ? 'Nel cartone era rimasta una persona, quindi ZA.IA lo ha scartato. Riprova, oppure usa una foto con solo l\'animale.' : 'Non sono riuscita a controllare il cartone, quindi non lo mostro. Riprova.' }, 422, h);
       return risposta({ immagine: fatta, testo: nota }, 200, h);
+    }
+
+    // Fotogramma per continuare la scena: ultimo fotogramma + 1-3 foto nuove (chi entra in scena). Solo Adelice.
+    if (dati.azione === 'fotogramma') {
+      const imgs = Array.isArray(dati.immagini) ? dati.immagini.filter(x => x && x.base64).slice(0, 4) : [];
+      if (imgs.length < 2) return risposta({ errore: "Servono l'ultimo fotogramma e almeno una foto nuova." }, 400, h);
+      if (imgs.some(x => x.base64.length > 7000000)) return risposta({ errore: 'Una foto è troppo grande.' }, 400, h);
+      let testo = `La PRIMA immagine è l'ultimo fotogramma di una scena della serie animata "La Banda di Zora". Le immagini dopo sono foto di riferimento di chi deve ENTRARE in questa scena.
+Crea il fotogramma successivo:
+- Tieni IDENTICA la prima immagine: stesso luogo, stessa luce, stessa inquadratura, stesso stile da cartone, e tutti i personaggi che ci sono già, con lo stesso aspetto e più o meno nella stessa posizione.
+- Aggiungi nella scena il personaggio (o i personaggi) delle foto di riferimento, copiando ESATTAMENTE il suo aspetto (razza, colori, macchie, orecchie, coda: se non ha la coda non aggiungerla, se ce l'ha lunga lasciala lunga, taglia) ma disegnato nello stesso stile da cartone della prima immagine, come se fosse sempre stato parte della serie.
+- Mettilo in modo naturale, a terra, con proporzioni giuste rispetto agli altri. Non coprire i personaggi che c'erano già.
+- Non inventare animali o persone in più. Niente scritte, loghi o marchi. Adelice resta elegante (niente scollature né spacchi).
+- Stessa forma (verticale/orizzontale) della prima immagine.`;
+      if (dati.nota) testo += '\nCosa succede (richiesta di Adelice): ' + String(dati.nota).slice(0, 1000);
+      const parts = [{ text: testo }].concat(imgs.map(x => ({ inline_data: { mime_type: x.tipo || 'image/jpeg', data: x.base64 } })));
+      const gf = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.MODELLO_IMMAGINI || MODELLO_IMMAGINI}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
+      });
+      const jf = await gf.json().catch(() => ({}));
+      if (!gf.ok) return risposta({ errore: (jf.error && jf.error.message) || ('Errore di Google ' + gf.status) }, 502, h);
+      const pf = (((jf.candidates || [])[0] || {}).content || {}).parts || [];
+      const pic = pf.find(p => p.inline_data || p.inlineData);
+      const d = pic && (pic.inline_data || pic.inlineData);
+      const nota = pf.map(p => p.text || '').join('').trim();
+      if (!d) return risposta({ errore: 'Google non ha creato il fotogramma. ' + (nota || 'Riprova o cambia foto.') }, 502, h);
+      return risposta({ immagine: { tipo: d.mime_type || d.mimeType || 'image/png', base64: d.data }, testo: nota }, 200, h);
     }
 
     // messaggi: [{ruolo:'io'|'zaia', testo:'...'}], immagine: {tipo:'image/jpeg', base64:'...'} (facoltativa, solo sull'ultimo messaggio)
