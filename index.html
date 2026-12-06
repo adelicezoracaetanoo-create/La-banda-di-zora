@@ -1137,7 +1137,7 @@ body { color: var(--fg); }
   }
   function renderTimer() {
     var el = $('#timerText'), sm = el.parentNode.querySelector('small');
-    if (!paused && freeTime()) { el.textContent = 'Senza pausa'; if (sm) sm.hidden = true; return; }
+    if (!paused && freeTime()) { el.textContent = 'Senza pausa fino alle 20'; if (sm) sm.hidden = true; return; }
     if (sm) sm.hidden = false;
     el.textContent = fmt(Math.max(playTotal() - used, 0));
   }
