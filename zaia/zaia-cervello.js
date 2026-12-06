@@ -477,10 +477,18 @@ Crea il fotogramma successivo:
       for (const r of rif) ultimo.parts.push({ text: 'Foto ufficiale di ' + r.nome + ':' + (r.voce ? ' (VOCE di ' + r.nome + ': ' + r.voce + ')' : '') }, { inline_data: { mime_type: r.tipo, data: r.base64 } });
     }
 
+    // Cosa creiamo (scelto da Adelice nell'app): cartone da 8 secondi, serie animata o mini film
+    const MODI = {
+      cartone: 'CARTONE da 8 secondi: una scena singola e completa (inizio, battuta, finale comico) con il suo "Prompt per Flow".',
+      serie: 'SERIE ANIMATA: episodio della serie "La Banda di Zora", con la sigla "Dog Friend Play" all\'inizio e alla fine, storyboard e scene da 8 secondi collegate.',
+      film: 'MINI FILM' + (dati.durata ? ' da ' + String(dati.durata).slice(0, 20) : ' (durata ancora da scegliere: chiedila)') + ': segui le regole MINI FILM.'
+    };
+    const modo = MODI[dati.modo] ? '\n\nCOSA STIAMO CREANDO ADESSO (scelto da Adelice nell\'app): ' + MODI[dati.modo] : '';
+
     // Se c'è la chiave di Claude (segreto ANTHROPIC_KEY), a scrivere e pensare è Claude; altrimenti Gemini.
     // Le immagini (cartoni, fotogrammi) e i controlli della Casetta restano con Google.
     if (env.ANTHROPIC_KEY) {
-      const sistema = ZAIA + await schedeArchivio(env) + await memoriaFilm(env);
+      const sistema = ZAIA + await schedeArchivio(env) + await memoriaFilm(env) + modo;
       const conv = [];
       contents.forEach(c => {
         const role = c.role === 'model' ? 'assistant' : 'user';
@@ -509,7 +517,7 @@ Crea il fotogramma successivo:
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: ZAIA + await schedeArchivio(env) + await memoriaFilm(env) }] },
+        system_instruction: { parts: [{ text: ZAIA + await schedeArchivio(env) + await memoriaFilm(env) + modo }] },
         contents,
         generationConfig: { temperature: 0.8, maxOutputTokens: 6000 }
       })

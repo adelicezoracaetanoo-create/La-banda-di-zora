@@ -658,6 +658,19 @@ body { color: var(--fg); }
             <button class="btn" type="button" id="zbSave">Collega ZA.IA</button>
           </div>
           <div id="zbChat" hidden>
+            <div class="zbhint" style="color:#ffe27a;font-weight:700;margin-bottom:4px">Cosa creiamo?</div>
+            <div class="zbquick" id="zbModi">
+              <button type="button" data-modo="cartone">🐾 Cartone (8 secondi)</button>
+              <button type="button" data-modo="serie">📺 Serie animata</button>
+              <button type="button" data-modo="film">🎬 Mini film</button>
+            </div>
+            <div class="zbquick" id="zbDurate" hidden>
+              <button type="button" data-durata="10 secondi">10 secondi</button>
+              <button type="button" data-durata="20 secondi">20 secondi</button>
+              <button type="button" data-durata="1 minuto">1 minuto</button>
+              <button type="button" data-durata="5 minuti">5 minuti</button>
+              <button type="button" data-q="Continuiamo il mini film: ">▶️ Continua un mini film</button>
+            </div>
             <div class="zbquick">
               <button type="button" data-q="Scrivimi una scena da 8 secondi della Banda di Zora. Idea: ">✍️ Scena 8 secondi</button>
               <button type="button" data-q="Continua la scena: scrivi la scena successiva da 8 secondi che parte esattamente dall'ultimo fotogramma della scena prima (te lo allego, oppure è la scena qui sopra nella chat). Come continua: " data-img="1">➡️ Continua la scena</button>
@@ -3076,7 +3089,7 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
     return d;
   }
   function render(){ var l=$('zbLog'); l.innerHTML='';
-    if(!chat.length){ l.appendChild(bubble({ruolo:'zaia',testo:'Ciao Adelice, sono ZA.IA. Conosco tutta la Banda. Posso scriverti le scene da 8 secondi, controllare i prompt e le immagini prima di Flow, e darti idee.',err:true})); }
+    if(!chat.length){ l.appendChild(bubble({ruolo:'zaia',testo:'Ciao Adelice, sono ZA.IA. Conosco tutta la Banda. Scegli in alto cosa creiamo: un cartone da 8 secondi, un episodio della serie animata o un MINI FILM. Scrivo, controllo e preparo i prompt per Flow; decidi sempre tu cosa generare.',err:true})); }
     chat.forEach(function(m){ l.appendChild(bubble(m)); }); l.scrollTop=l.scrollHeight; }
   function shrink(file){ return new Promise(function(ok,ko){ var r=new FileReader(); r.onload=function(){ var im=new Image(); im.onload=function(){
       var s=Math.min(1,1280/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
@@ -3086,7 +3099,7 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
     if(busy) return; if(toon){ sendToon(); return; } var t=$('zbIn').value.trim(); if(!t&&!img) return; if(!t) t='Controlla questa immagine.';
     chat.push({ruolo:'io',testo:img?t+'  📎':t}); $('zbIn').value=''; render();
     var wait={ruolo:'zaia',testo:'ZA.IA sta pensando…',err:true}; chat.push(wait); render(); chat.pop(); busy=true;
-    var body={messaggi:chat.filter(function(m){return !m.err}).map(function(m){return {ruolo:m.ruolo,testo:m.testo}})};
+    var body={messaggi:chat.filter(function(m){return !m.err}).map(function(m){return {ruolo:m.ruolo,testo:m.testo}}),modo:modo,durata:modo==='film'?durata:''};
     if(img) body.immagine={tipo:img.tipo,base64:img.base64};
     fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify(body)})
       .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
@@ -3099,6 +3112,17 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
   $('zbOff').onclick=function(){ if(!confirm('Scollegare ZA.IA da questo telefono?')) return; cfg=null; try{localStorage.removeItem(K)}catch(e){} show(); };
   $('zbNew').onclick=function(){ chat=[]; save(); render(); };
   $('zbSend').onclick=send;
+  /* Cosa creiamo: cartone da 8 secondi, serie animata o mini film (scelta di Adelice, resta salvata) */
+  var modo='', durata='';
+  try{ var md=JSON.parse(localStorage.getItem('zaiaModo')||'{}'); modo=md.modo||''; durata=md.durata||''; }catch(e){}
+  function setModo(m,d){ modo=m; durata=d||''; try{localStorage.setItem('zaiaModo',JSON.stringify({modo:modo,durata:durata}))}catch(e){}
+    Array.prototype.forEach.call(document.querySelectorAll('#zbModi button'),function(b){ b.classList.toggle('on',b.getAttribute('data-modo')===modo); });
+    Array.prototype.forEach.call(document.querySelectorAll('#zbDurate button[data-durata]'),function(b){ b.classList.toggle('on',b.getAttribute('data-durata')===durata); });
+    $('zbDurate').hidden=modo!=='film';
+    if(!toon) $('zbIn').placeholder=modo==='cartone'?'Idea per il cartone da 8 secondi…':modo==='serie'?'Idea per l\'episodio della serie…':modo==='film'?(durata?'Storia del MINI FILM da '+durata+'…':'Scegli la durata del mini film'):'Scrivi a ZA.IA…'; }
+  Array.prototype.forEach.call(document.querySelectorAll('#zbModi button'),function(b){ b.onclick=function(){ var m=b.getAttribute('data-modo'); setModo(modo===m?'':m, m==='film'?durata:''); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('#zbDurate button[data-durata]'),function(b){ b.onclick=function(){ setModo('film',b.getAttribute('data-durata')); $('zbIn').focus(); }; });
+  setModo(modo,durata);
   $('zbFile').onchange=function(e){ var f=e.target.files[0]; e.target.value=''; if(!f) return; shrink(f).then(function(x){ img=x; $('zbImg').src=x.url; $('zbImgWrap').hidden=false; }); };
   $('zbImgX').onclick=function(){ img=null; $('zbImgWrap').hidden=true; };
   $('zbToon').onclick=function(){ setToon(!toon); if(toon&&!img) $('zbFile').click(); };
