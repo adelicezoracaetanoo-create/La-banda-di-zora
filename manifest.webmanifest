@@ -1,7 +1,7 @@
 {
   "name": "La Banda di Zora",
   "short_name": "Banda di Zora",
-  "description": "La Banda di Zora è una serie animata basata su una storia vera. Zora è una Doberman adottata, con tantissimi amici a quattro zampe: Lola, Miele, Pita, Cloe, Gerda e Lucky, insieme alla sua padrona Adelice. Insieme giocano, corrono e combinano guai. Nell'app trovi i cartoni della Banda, le canzoni, i disegni da colorare, la storia dei primi passi di Zora e \"Impariamo con Zora\", piccoli consigli per bambini e adulti su come comportarsi con i cani. Per bambini, famiglie e per chi ama gli animali.",
+  "description": "La Banda di Zora è una serie animata basata su una storia vera. Zora è una Doberman adottata, con tantissimi amici a quattro zampe: Lola, Miele, Pita, Cloe, Gerda e Lucky, insieme alla sua padrona Adelice. Insieme giocano, corrono e combinano guai. Nell'app trovi i cartoni della Banda, le canzoni, la storia dei primi passi di Zora e \"Impariamo con Zora\", piccoli consigli per bambini e adulti su come comportarsi con i cani. Per bambini, famiglie e per chi ama gli animali.",
   "lang": "it",
   "id": "/",
   "start_url": "/",
@@ -94,18 +94,6 @@
       "name": "Guarda i cartoni",
       "short_name": "Cartoni",
       "url": "/#tvbox",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Disegna e colora",
-      "short_name": "Disegno",
-      "url": "/#drawBox",
       "icons": [
         {
           "src": "icon-192.png",
