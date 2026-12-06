@@ -1,6 +1,6 @@
 // La Banda di Zora - service worker semplice.
 // Salva solo il guscio dell'app (pagina, manifest, icone). Video, foto e canzoni restano in rete.
-const CACHE = 'banda-di-zora-v17';
+const CACHE = 'banda-di-zora-v18';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (e) => {
