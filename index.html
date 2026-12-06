@@ -127,6 +127,13 @@ textarea { min-height: 130px; resize: vertical; }
 .pause p { color: var(--muted); font-size: 18px; }
 @keyframes dance { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-18px) rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .pause .medal { animation: none; } }
+.pause .pauseTap { position: fixed; inset: 0; z-index: 2; border: 0; background: rgba(5,12,32,.72); color: #fff; font-family: var(--f-display); font-size: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+.pause .pauseTap[hidden] { display: none; }
+.pause .pauseTap span { width: 96px; height: 96px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 42px; padding-left: 6px; box-shadow: 0 0 28px rgba(255,201,51,.8); }
+.pause .pauseRule { font-size: 15px !important; line-height: 1.45; }
+.zwarn { position: fixed; left: 50%; top: calc(76px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 70; width: min(92vw, 460px); padding: 16px 18px; border-radius: 18px; background: rgba(11,23,51,.94); border: 1px solid #d4af37; color: #fff; text-align: center; font-size: 16px; line-height: 1.45; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+.zwarn[hidden] { display: none; }
+.zwarn b { display: block; font-family: var(--f-display); font-size: 30px; color: #f3d27a; margin-bottom: 6px; }
 
 /* TV dell'episodio (nuova, il resto dell'app e' invariato) */
 .tvwrap { display: block; }
@@ -527,10 +534,10 @@ body { color: var(--fg); }
     <div class="slot">Qui andrà una canzone</div>
     <div class="slot">Qui andrà una canzone</div>
     <div class="label">Musica</div>
-    <div class="rules"><b>La pausa di Zora</b>Dopo un'ora di cartoni viene una pausa di 10 minuti dove si balla e si ascoltano le canzoni della Banda di Zora.</div>
+    <div class="rules"><b>La pausa di Zora</b>Dal lunedì al sabato, dopo ogni ora di uso arriva una pausa di 10 minuti con le canzoni della Banda, per alzarsi, ballare e muoversi. La domenica la pausa arriva ogni due ore, e dalle 16 alle 20 non c'è.</div>
     <div id="songList" style="display:flex;flex-direction:column;gap:12px"></div>
     <p class="msg" id="songMsg" aria-live="polite"></p>
-    <div class="rules"><b>La pausa di Zora</b>Dopo un'ora di cartoni viene una pausa di 10 minuti dove si balla e si ascoltano le canzoni della Banda di Zora.</div>
+    <div class="rules"><b>La pausa di Zora</b>Dal lunedì al sabato, dopo ogni ora di uso arriva una pausa di 10 minuti con le canzoni della Banda, per alzarsi, ballare e muoversi. La domenica la pausa arriva ogni due ore, e dalle 16 alle 20 non c'è.</div>
   </section>
 
   <section class="screen" id="screen-disegno" aria-label="Disegno" hidden>
@@ -959,7 +966,7 @@ body { color: var(--fg); }
   <div class="inner">
     <div class="sheet-head"><h2 id="helpTitle">Spiegazioni dell'app</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
     <p class="help-hello"><b>Adelice:</b> "Ciao, benvenuto nella Banda di Zora! Qui conosci Zora e i suoi amici: Lola, Pita, Miele, Lucky, Chloe e Gerda, con Adelice, la mamma magica di Zora. Ognuno ha la sua foto e il suo carattere. E poi ci sono tanti ospiti che ogni tanto passano a trovarci! Ecco cosa trovi qui:"</p>
-    <div class="help-item"><h3>Il timer di Zora</h3><p>In alto c'è un piccolo orologio. Dopo un'ora di gioco, Zora ti chiama: è ora della pausa! Per 10 minuti lo schermo si riposa, e anche tu. I tuoi occhi guardano lontano e si rilassano. Il tuo corpo si muove: salta, balla, corri come la Banda al parco! Muoversi ogni giorno fa bene al cuore, mette allegria e ti aiuta a vivere più a lungo e più felice. Intanto parte la canzone della pausa: balla con noi! E quando la pausa finisce, Zora ti aspetta per giocare ancora. Solo la domenica, dalle 13 alle 20, non c'è la pausa: si gioca senza stop!</p></div><div class="help-item"><h3>Cartoni</h3><p>Nella TV trovi i cartoni della Banda di Zora, nati dalle sue vere avventure. Tocca play e guardali a schermo intero. Puoi metterli in pausa, andare avanti o scegliere un altro cartone.</p></div><div class="help-item"><h3>Come ti muovi nell'app</h3><p>In alto a sinistra c'è il Menu con la zampetta: toccalo e trovi tutte le parti dell'app, una sotto l'altra. Tocca quella che vuoi e ci entri; con la freccia torni indietro, come in un libro. In alto a destra c'è il tasto Lingue: toccalo e scegli la tua lingua, tutta l'app cambia. In basso trovi la Casetta, le Canzoni e le Impostazioni.</p></div><div class="help-item"><h3>Scorri tra i cartoni</h3><p>Quando guardi un cartone a schermo intero, fai scivolare il dito: verso sinistra o verso l'alto passi al cartone dopo, verso destra o verso il basso torni a quello prima. I cartoni partono solo quando li tocchi tu.</p></div><div class="help-item"><h3>Il Cestello Magico</h3><p>Muovi il cestello col dito e raccogli quello che cade. Le alici servono per passare il livello: se cadono a terra perdi energia. Prendi anche i tesori che il pannello a destra ti chiede. La lucertola ti dà energia. Quando spunta lo scoiattolo, spunta anche Zora: guidala col dito e acchiappalo prima che scappi, per tanta energia e punti in più! Se prendi le alici di fila senza farne cadere nessuna, dalla quinta valgono doppio e dalla decima triplo. I livelli sono 10 e diventano piano piano più veloci. Al livello 5 c'è una piccola pausa magica con Adelice, e al livello 10 arriva la magia del cestello: Adelice usa la bacchetta, escono le alici e la Banda fa festa. E il tuo punteggio diventa il record da battere!</p></div><div class="help-item"><h3>Canzoni</h3><p>Tutte queste canzoni le ha scritte Adelice. Quasi tutte sono poesie sulla vita vera di Zora, dediche d'amore per lei: come 'Tic tac tec', 'Zora Zora', 'La Pioggia Salta', 'Chi Canta, Chi Balla', 'Festa con la Pioggia', 'Forever You and Me' e 'Kiss Me Once More'. Tocca play, ascolta e balla con noi!</p></div><div class="help-item"><h3>Disegno</h3><p>Usa la tua immaginazione e crea il tuo disegno più bello! Coloralo a schermo intero, scegli il pennello sottile o grosso e tutti i colori che vuoi.</p></div><div class="help-item"><h3>Mangiando con Zora</h3><p>Vuoi sapere cosa può mangiare il tuo cane? Cerca un alimento e scopri subito se va bene, se va dato con cautela o se è vietato. Guarda cosa c'è nella ciotola di Zora, segui i consigli di stagione e le routine per un cane felice, e crea la scheda del tuo amico a quattro zampe. Per la salute del tuo cane, chiedi sempre al tuo veterinario.</p></div><div class="help-item"><h3>Scrivete la vostra storia!</h3><p>Avete un'avventura del vostro cane da raccontare? Non tenetela per voi: registratevi, confermate la vostra età e scrivete la vostra storiella nella casella! L'app è aperta tutti i giorni, ma la domenica c'è una sorpresa: ogni mese scegliamo 4 storie, e ogni domenica alle 17 ne spunta una, trasformata in un cartone da 10 secondi. E la domenica, dalle 13 alle 20, non c'è la pausa del timer!</p></div><div class="help-item"><h3>Impariamo con Zora (in arrivo)</h3><p>Zora ti svela i segreti per diventare amico di tutti i cani! Saluta da lontano, con un sorriso, e non avvicinarti mai senza il permesso del padrone. Se sul marciapiede incontri un cane grande, lasciagli il lato del muro e passa dall'altra parte, con calma. Hai un po' di paura? Cammina dritto, tranquillo, senza fissarlo negli occhi: capirà che sei un amico. Bambini, davanti a un cane grande non saltate e non urlate: sono movimenti che lo spaventano. E ricordate: se un cane abbaia a un monopattino, a una moto o a un passeggino, non è cattivo. Le ruote e le cose che corrono veloci gli fanno paura, proprio come a noi fanno paura le cose che non conosciamo. E un piccolo segreto per tutti: il marciapiede è la casa di chi cammina, con o senza cane. Moto, bici e monopattini hanno la loro via, così tutti passeggiano sereni! E attenzione: se in bici o in monopattino vedete da lontano un cane grande, fermatevi e aspettate che passi. E ora un pensiero per i padroni. La strada che percorriamo con il nostro cane è la stessa dove giocano i bambini, dove passeggiano i nonni, dove domani torneremo anche noi. Chi ama il proprio cane ama anche il mondo in cui vive: per questo raccoglie sempre per bene la sua cacca e porta con sé una bottiglietta d'acqua per lavare la pipì dai muri e dal marciapiede. È un piccolo gesto, ma dice tanto di noi. Perché quando una città è pulita, la gente sorride ai cani invece di brontolare, e ogni passeggiata diventa una festa per tutti. Queste regole valgono per i piccoli e per i grandi. E se un bambino vede un adulto sbagliare, potrà dirgli con un sorriso: 'Guarda, si fa così!'</p></div><div class="help-item"><h3>Sulla TV (in aggiornamento)</h3><p>Puoi guardare la Banda di Zora anche sulla tua smart TV, sul grande schermo! Sulle TV con Google TV o Android TV, come Sony, TCL, Philips e Hisense, scarichi l'app. Sulle altre smart TV, come Samsung e LG, la apri dal browser della TV. Le TV più vecchie, non smart, purtroppo non funzionano.</p></div>
+    <div class="help-item"><h3>La pausa della Banda di Zora</h3><p>Dal lunedì al sabato, dopo ogni ora di uso arriva una pausa di 10 minuti con le canzoni della Banda, per alzarsi, ballare e muoversi. La domenica la pausa arriva ogni due ore, e dalle 16 alle 20 non c'è, così ci si gode l'episodio delle 17. Il tempo della pausa scorre solo con l'app aperta: se si chiude, al rientro si riparte da dove ci si era fermati, anche il giorno dopo.</p></div><div class="help-item"><h3>Cartoni</h3><p>Nella TV trovi i cartoni della Banda di Zora, nati dalle sue vere avventure. Tocca play e guardali a schermo intero. Puoi metterli in pausa, andare avanti o scegliere un altro cartone.</p></div><div class="help-item"><h3>Come ti muovi nell'app</h3><p>In alto a sinistra c'è il Menu con la zampetta: toccalo e trovi tutte le parti dell'app, una sotto l'altra. Tocca quella che vuoi e ci entri; con la freccia torni indietro, come in un libro. In alto a destra c'è il tasto Lingue: toccalo e scegli la tua lingua, tutta l'app cambia. In basso trovi la Casetta, le Canzoni e le Impostazioni.</p></div><div class="help-item"><h3>Scorri tra i cartoni</h3><p>Quando guardi un cartone a schermo intero, fai scivolare il dito: verso sinistra o verso l'alto passi al cartone dopo, verso destra o verso il basso torni a quello prima. I cartoni partono solo quando li tocchi tu.</p></div><div class="help-item"><h3>Il Cestello Magico</h3><p>Muovi il cestello col dito e raccogli quello che cade. Le alici servono per passare il livello: se cadono a terra perdi energia. Prendi anche i tesori che il pannello a destra ti chiede. La lucertola ti dà energia. Quando spunta lo scoiattolo, spunta anche Zora: guidala col dito e acchiappalo prima che scappi, per tanta energia e punti in più! Se prendi le alici di fila senza farne cadere nessuna, dalla quinta valgono doppio e dalla decima triplo. I livelli sono 10 e diventano piano piano più veloci. Al livello 5 c'è una piccola pausa magica con Adelice, e al livello 10 arriva la magia del cestello: Adelice usa la bacchetta, escono le alici e la Banda fa festa. E il tuo punteggio diventa il record da battere!</p></div><div class="help-item"><h3>Canzoni</h3><p>Tutte queste canzoni le ha scritte Adelice. Quasi tutte sono poesie sulla vita vera di Zora, dediche d'amore per lei: come 'Tic tac tec', 'Zora Zora', 'La Pioggia Salta', 'Chi Canta, Chi Balla', 'Festa con la Pioggia', 'Forever You and Me' e 'Kiss Me Once More'. Tocca play, ascolta e balla con noi!</p></div><div class="help-item"><h3>Disegno</h3><p>Usa la tua immaginazione e crea il tuo disegno più bello! Coloralo a schermo intero, scegli il pennello sottile o grosso e tutti i colori che vuoi.</p></div><div class="help-item"><h3>Mangiando con Zora</h3><p>Vuoi sapere cosa può mangiare il tuo cane? Cerca un alimento e scopri subito se va bene, se va dato con cautela o se è vietato. Guarda cosa c'è nella ciotola di Zora, segui i consigli di stagione e le routine per un cane felice, e crea la scheda del tuo amico a quattro zampe. Per la salute del tuo cane, chiedi sempre al tuo veterinario.</p></div><div class="help-item"><h3>Scrivete la vostra storia!</h3><p>Avete un'avventura del vostro cane da raccontare? Non tenetela per voi: registratevi, confermate la vostra età e scrivete la vostra storiella nella casella! L'app è aperta tutti i giorni, ma la domenica c'è una sorpresa: ogni mese scegliamo 4 storie, e ogni domenica alle 17 ne spunta una, trasformata in un cartone da 10 secondi. E la domenica, dalle 13 alle 20, non c'è la pausa del timer!</p></div><div class="help-item"><h3>Impariamo con Zora (in arrivo)</h3><p>Zora ti svela i segreti per diventare amico di tutti i cani! Saluta da lontano, con un sorriso, e non avvicinarti mai senza il permesso del padrone. Se sul marciapiede incontri un cane grande, lasciagli il lato del muro e passa dall'altra parte, con calma. Hai un po' di paura? Cammina dritto, tranquillo, senza fissarlo negli occhi: capirà che sei un amico. Bambini, davanti a un cane grande non saltate e non urlate: sono movimenti che lo spaventano. E ricordate: se un cane abbaia a un monopattino, a una moto o a un passeggino, non è cattivo. Le ruote e le cose che corrono veloci gli fanno paura, proprio come a noi fanno paura le cose che non conosciamo. E un piccolo segreto per tutti: il marciapiede è la casa di chi cammina, con o senza cane. Moto, bici e monopattini hanno la loro via, così tutti passeggiano sereni! E attenzione: se in bici o in monopattino vedete da lontano un cane grande, fermatevi e aspettate che passi. E ora un pensiero per i padroni. La strada che percorriamo con il nostro cane è la stessa dove giocano i bambini, dove passeggiano i nonni, dove domani torneremo anche noi. Chi ama il proprio cane ama anche il mondo in cui vive: per questo raccoglie sempre per bene la sua cacca e porta con sé una bottiglietta d'acqua per lavare la pipì dai muri e dal marciapiede. È un piccolo gesto, ma dice tanto di noi. Perché quando una città è pulita, la gente sorride ai cani invece di brontolare, e ogni passeggiata diventa una festa per tutti. Queste regole valgono per i piccoli e per i grandi. E se un bambino vede un adulto sbagliare, potrà dirgli con un sorriso: 'Guarda, si fa così!'</p></div><div class="help-item"><h3>Sulla TV (in aggiornamento)</h3><p>Puoi guardare la Banda di Zora anche sulla tua smart TV, sul grande schermo! Sulle TV con Google TV o Android TV, come Sony, TCL, Philips e Hisense, scarichi l'app. Sulle altre smart TV, come Samsung e LG, la apri dal browser della TV. Le TV più vecchie, non smart, purtroppo non funzionano.</p></div>
     <button class="btn" type="button" data-close>Iniziamo!</button>
   </div>
 </section>
@@ -1031,12 +1038,14 @@ body { color: var(--fg); }
   <div class="box">
     <div class="medal" aria-hidden="true">Z</div>
     <h2 id="pauseTitle">Pausa!</h2>
-    <p>Hai giocato 1 ora. Alzati, balla e salta con Zora!</p>
+    <p>Alzati, balla e salta con Zora!</p>
     <p style="font-family:var(--f-display);font-size:34px;font-variant-numeric:tabular-nums;color:var(--fg)" id="pauseClock">10:00</p>
-    <p style="font-size:14px">La canzone della pausa arriva presto.</p>
+    <p class="pauseRule" id="pauseRule">Pausa della Banda di Zora: mancano <b id="pauseLeft">10 minuti</b>. Se chiudi l'app, il tempo si ferma e riparte quando torni. La pausa finisce solo quando è finito il tempo, anche se rientri domani.</p>
     <button class="btn" type="button" id="endPause" disabled>Torna alla Banda</button>
   </div>
+  <button class="pauseTap" id="pauseTap" type="button" hidden><span aria-hidden="true">&#9654;</span>Tocca lo schermo per far ripartire la musica della pausa</button>
 </div>
+<div class="zwarn" id="zwarn" role="alert" hidden><b id="zwarnCount">15</b>Fra 15 secondi arriva la pausa della Banda di Zora! Invito tutti ad alzarsi e ballare, passo dopo passo, come ogni cosa nella vita. Diciamo grazie per tutto quello che abbiamo: è così che la pace nel mondo troviamo!</div>
 
 <script>
 (function () {
@@ -1097,66 +1106,139 @@ body { color: var(--fg); }
     $('#songMsg').textContent = 'Tic tac tec arriva presto.';
   });
 
-  /* timer e pausa: ricordati sul telefono, valgono anche se l'app viene chiusa */
-  var SK = 'zora-tempo-usato', PK = 'zora-pausa-fino';
+  /* timer e pausa (6 dic):
+     - dal lunedì al sabato pausa di 10 minuti dopo ogni ora di uso
+     - la domenica pausa ogni due ore, e dalle 16 alle 20 niente pausa (episodio delle 17)
+     - 15 secondi prima una voce avvisa che arriva la pausa
+     - il tempo della pausa scorre solo con l'app aperta sulla pausa e la musica partita:
+       se si chiude l'app, al rientro si riparte dallo stesso punto, anche il giorno dopo */
+  var SK = 'zora-tempo-usato', RK = 'zora-pausa-resta', PK = 'zora-pausa-fino';
+  var WARN = 15;
   var mem = {};
   function load(k) { try { var v = localStorage.getItem(k); if (v !== null) return Number(v) || 0; } catch (e) {} return mem[k] || 0; }
   function save(k, v) { mem[k] = v; try { if (v) localStorage.setItem(k, String(v)); else localStorage.removeItem(k); } catch (e) {} }
+  function isSunday() { return new Date().getDay() === 0; }
+  function freeTime() { var d = new Date(), h = d.getHours(); return d.getDay() === 0 && h >= 16 && h < 20; }
+  function playTotal() { return isSunday() ? 7200 : TOTAL; }
   var used = load(SK);
-  var pauseEnd = load(PK);
+  var pauseLeft = load(RK);
+  /* vecchia versione: la pausa era salvata come ora di fine */
+  (function () { var old = load(PK); if (old) { if (!pauseLeft && old > Date.now()) pauseLeft = Math.ceil((old - Date.now()) / 1000); save(PK, 0); save(RK, pauseLeft); } })();
+  var pauseRunning = false, warned = false;
   function fmt(s) {
     var m = Math.floor(s / 60), r = s % 60;
     return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
   }
-  function renderTimer() { $('#timerText').textContent = fmt(Math.max(TOTAL - used, 0)); }
-  function tickPause() {
-    var left = Math.ceil((pauseEnd - Date.now()) / 1000);
-    if (left <= 0) {
-      $('#pauseClock').textContent = '00:00';
-      $('#endPause').disabled = false;
-    } else {
-      $('#pauseClock').textContent = fmt(left);
-      $('#endPause').disabled = true;
-    }
+  function pauseWords(s) {
+    var m = Math.floor(s / 60), r = s % 60, t = [];
+    if (m) t.push(m + (m === 1 ? ' minuto' : ' minuti'));
+    if (r || !m) t.push(r + (r === 1 ? ' secondo' : ' secondi'));
+    return t.join(' e ');
   }
-  function openPause() {
+  function renderTimer() {
+    var el = $('#timerText');
+    if (!paused && freeTime()) { el.textContent = 'Libero'; return; }
+    el.textContent = fmt(Math.max(playTotal() - used, 0));
+  }
+  function tickPause() {
+    var left = Math.max(pauseLeft, 0);
+    $('#pauseClock').textContent = fmt(left);
+    var pl = $('#pauseLeft'); if (pl) pl.textContent = pauseWords(left);
+    $('#endPause').disabled = left > 0;
+    if (left <= 0) $('#pauseTap').hidden = true;
+  }
+  /* la musica della pausa: la gestisce la parte Canzoni (window.zoraPauseMusic) */
+  function music(cmd) { try { if (window.zoraPauseMusic) return window.zoraPauseMusic[cmd](); } catch (e) {} }
+  function askTap() { pauseRunning = false; music('hold'); if (pauseLeft > 0) $('#pauseTap').hidden = false; }
+  function goOn() {
+    $('#pauseTap').hidden = true;
+    pauseRunning = true;
+    music('go');
+  }
+  window.zoraPauseNeedsTap = askTap;
+  $('#pauseTap').addEventListener('click', goOn);
+  function openPause(fresh) {
     paused = true;
+    hideWarn();
     $('#pause').hidden = false;
     tickPause();
     if (window.onZoraPause) window.onZoraPause(true);
+    if (fresh) goOn(); else askTap();
   }
   function startPause() {
-    pauseEnd = Date.now() + PAUSE_TOTAL * 1000;
-    save(PK, pauseEnd);
+    pauseLeft = PAUSE_TOTAL;
+    save(RK, pauseLeft);
     used = 0;
     save(SK, 0);
+    try { localStorage.removeItem('zora-pausa-canzone'); } catch (e) {}
     if (typeof closeSheets === 'function') closeSheets();
-    openPause();
+    openPause(true);
   }
   function endPause() {
+    if (pauseLeft > 0) return;
     paused = false;
-    pauseEnd = 0;
-    save(PK, 0);
+    pauseRunning = false;
+    pauseLeft = 0;
+    save(RK, 0);
     used = 0;
     save(SK, 0);
+    warned = false;
+    music('stop');
+    try { localStorage.removeItem('zora-pausa-canzone'); } catch (e) {}
     $('#pause').hidden = true;
     renderTimer();
     if (window.onZoraPause) window.onZoraPause(false);
   }
   $('#endPause').addEventListener('click', endPause);
-  function setUsed(v) { used = v; save(SK, used); renderTimer(); }
+
+  /* avviso a voce 15 secondi prima */
+  var WARN_TEXT = 'Fra 15 secondi arriva la pausa della Banda di Zora! Invito tutti ad alzarsi e ballare, passo dopo passo, come ogni cosa nella vita. Diciamo grazie per tutto quello che abbiamo: è così che la pace nel mondo troviamo!';
+  function speak() {
+    try {
+      var ss = window.speechSynthesis; if (!ss) return;
+      ss.cancel();
+      var u = new SpeechSynthesisUtterance(WARN_TEXT);
+      u.lang = 'it-IT'; u.rate = 1.05; u.pitch = 1.05;
+      var vs = ss.getVoices().filter(function (v) { return /^it/i.test(v.lang); });
+      var fem = vs.filter(function (v) { return /female|donna|alice|elsa|federica|paola|isabella|google italiano/i.test(v.name); });
+      if (fem.length) u.voice = fem[0]; else if (vs.length) u.voice = vs[0];
+      ss.speak(u);
+    } catch (e) {}
+  }
+  try { if (window.speechSynthesis) window.speechSynthesis.getVoices(); } catch (e) {}
+  function showWarn() { warned = true; $('#zwarn').hidden = false; speak(); }
+  function hideWarn() { var w = $('#zwarn'); if (w) w.hidden = true; }
+
+  function setUsed(v) { used = v; save(SK, used); warned = false; hideWarn(); renderTimer(); }
   setInterval(function () {
-    if (paused) { tickPause(); return; }
+    if (paused) {
+      if (pauseRunning && !document.hidden && pauseLeft > 0) {
+        pauseLeft -= 1;
+        save(RK, Math.max(pauseLeft, 0));
+        if (pauseLeft <= 0) { pauseLeft = 0; save(RK, 0); }
+      }
+      tickPause();
+      return;
+    }
     if (document.hidden) return;
+    if (freeTime()) { hideWarn(); renderTimer(); return; }
     used += 1;
     if (used % 5 === 0) save(SK, used);
     renderTimer();
-    if (used >= TOTAL) startPause();
+    var left = playTotal() - used;
+    if (left <= WARN && left > 0) {
+      if (!warned) showWarn();
+      $('#zwarnCount').textContent = left;
+    }
+    if (left <= 0) startPause();
   }, 1000);
-  window.addEventListener('pagehide', function () { if (!paused) save(SK, used); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden && !paused) save(SK, used); });
-  if (pauseEnd > Date.now()) openPause();
-  else if (pauseEnd) { pauseEnd = 0; save(PK, 0); used = 0; save(SK, 0); }
+  window.addEventListener('pagehide', function () { if (!paused) save(SK, used); else { save(RK, pauseLeft); askTap(); } });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (!paused) save(SK, used); else { save(RK, pauseLeft); askTap(); } try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+  });
+  if (pauseLeft > 0) openPause(false);
+  else if (load(RK)) { save(RK, 0); }
+  window.zoraPaused = function () { return paused; };
   renderTimer();
   var ft = $('#fastTimer'); if (ft) ft.addEventListener('click', function () { setUsed(TOTAL - 10); });
 
@@ -1164,6 +1246,8 @@ body { color: var(--fg); }
   (function () {
     var sp = $('#splash'), v = $('#splashVid'), cover = $('#splashCover'), done = false, started = false;
     var EVS = ['pointerup', 'touchend', 'mouseup', 'click', 'keydown'];
+    /* durante una pausa non si vede la presentazione: si torna subito alla pausa */
+    if (paused) { done = true; sp.hidden = true; sp.style.display = 'none'; try { v.removeAttribute('src'); v.load(); } catch (e) {} return; }
     function end() {
       if (done) return;
       done = true;
@@ -2243,7 +2327,7 @@ body { color: var(--fg); }
   var audio = new Audio(), curSong = -1, songUrl = null, BUILTIN = [];
   try {
     JSON.parse(document.getElementById('songData').textContent).forEach(function (d) {
-      var o = { name: d.name, blob: null, fixed: true }; BUILTIN.push(o);
+      var o = { name: d.name, blob: null, src: d.src, fixed: true }; BUILTIN.push(o);
       fetch(d.src).then(function (r) { return r.blob(); }).then(function (bl) { o.blob = bl; });
     });
   } catch (e) {}
@@ -2310,14 +2394,43 @@ body { color: var(--fg); }
     S.songs.push({ name: name, blob: f }); save('songs').then(function () { say('#admSongMsg', 'Canzone aggiunta.'); }, function () { say('#admSongMsg', 'Non sono riuscita a salvarla.'); });
     $('#admSongName').value = ''; this.value = ''; renderSongs();
   });
-  /* durante la pausa suonano le canzoni */
+  /* durante la pausa suonano le canzoni: se l'app si chiude, al rientro riparte la stessa canzone dallo stesso punto */
   (function () {
     var pz = $('#pause'); if (!pz) return;
-    var line = pz.querySelectorAll('p')[2], orig = line ? line.textContent : '';
-    new MutationObserver(function () {
-      if (!pz.hidden) { if (all().length) { var vi = 0; all().forEach(function (x, j) { if (/vampira/i.test(x.name)) vi = j; }); songPlay(vi); if (line) line.textContent = ''; } }
-      else { if (curSong >= 0) songStop(); if (line && !line.textContent) line.textContent = orig; }
-    }).observe(pz, { attributes: true, attributeFilter: ['hidden'] });
+    var CK = 'zora-pausa-canzone', on = false;
+    function getC() { try { return JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) { return null; } }
+    function setC(o) { try { localStorage.setItem(CK, JSON.stringify(o)); } catch (e) {} }
+    function srcOf(sg) { return sg.blob ? mk(sg.blob) : (sg.src || ''); }
+    function pick() { var n = all().length; return n ? Math.floor(Math.random() * n) : -1; }
+    function playAt(i, t) {
+      var list = all(); if (!list[i]) return false;
+      if (songUrl) { try { URL.revokeObjectURL(songUrl); } catch (e) {} }
+      songUrl = srcOf(list[i]); if (!songUrl) return false;
+      audio.src = songUrl; sel = curSong = i; started = true; markSongs();
+      setC({ i: i, t: t || 0 });
+      var seek = function () { try { if (t && audio.duration && t < audio.duration - 1) audio.currentTime = t; } catch (e) {} };
+      if (audio.readyState >= 1) seek(); else audio.addEventListener('loadedmetadata', seek, { once: true });
+      var q = audio.play();
+      if (q && q.catch) q.catch(function () { if (on && window.zoraPauseNeedsTap) window.zoraPauseNeedsTap(); });
+      return true;
+    }
+    audio.addEventListener('timeupdate', function () { if (on && curSong >= 0) setC({ i: curSong, t: audio.currentTime }); });
+    audio.addEventListener('ended', function () {
+      if (!on) return;
+      var n = all().length, j = pick(); if (n > 1) while (j === curSong) j = pick();
+      playAt(j, 0);
+    });
+    window.zoraPauseMusic = {
+      go: function () {
+        on = true;
+        var c = getC(), list = all();
+        if (c && list[c.i]) playAt(c.i, c.t); else playAt(pick(), 0);
+      },
+      hold: function () { if (curSong >= 0) setC({ i: curSong, t: audio.currentTime }); audio.pause(); },
+      stop: function () { on = false; if (curSong >= 0) songStop(); }
+    };
+    new MutationObserver(function () { if (pz.hidden && on) { on = false; if (curSong >= 0) songStop(); } })
+      .observe(pz, { attributes: true, attributeFilter: ['hidden'] });
   })();
   function renderFirst() {
     var p = $('#firstText');
