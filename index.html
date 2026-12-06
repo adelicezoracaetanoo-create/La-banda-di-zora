@@ -1136,8 +1136,9 @@ body { color: var(--fg); }
     return t.join(' e ');
   }
   function renderTimer() {
-    var el = $('#timerText');
-    if (!paused && freeTime()) { el.textContent = 'Libero'; return; }
+    var el = $('#timerText'), sm = el.parentNode.querySelector('small');
+    if (!paused && freeTime()) { el.textContent = 'Senza pausa'; if (sm) sm.hidden = true; return; }
+    if (sm) sm.hidden = false;
     el.textContent = fmt(Math.max(playTotal() - used, 0));
   }
   function tickPause() {
@@ -3531,4 +3532,60 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
     nomi.forEach(function(n){ fotoDi(n).then(function(u){ if(!u) return; var a=document.createElement('a'); a.href=u; a.download=n+'.jpg'; var i=document.createElement('img'); i.src=u; i.alt=n; a.appendChild(i); a.appendChild(document.createTextNode(n)); w.appendChild(a); }); }); };
 })();
 </script>
+<!-- ===== Aggiornamento 6 dicembre (sera): sotto la TV la casella "Gli episodi", si apre l'elenco e si sceglie ===== -->
+<style>
+.zepwrap{margin-top:14px}
+#zEpTile .zepthumb{flex:none;width:96px;aspect-ratio:4/3;border-radius:14px;background-size:cover;background-position:center;border:1.5px solid #e8b84a;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+#zEpisodi{position:fixed;inset:0;z-index:62;background:radial-gradient(circle at 50% 0%,#24407e,#16295a 60%,#0f1f47);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 30px)}
+#zEpisodi[hidden]{display:none}
+#zEpisodi .zephead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+#zEpisodi .zepback{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #e8b84a;background:rgba(80,115,195,.45);color:#ffe27a;font:600 17px var(--f-display,inherit);display:flex;align-items:center;gap:8px;cursor:pointer}
+#zEpisodi h2{margin:0;color:#ffe27a;font:600 26px var(--f-display,inherit)}
+#zEpisodi .zeplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-width:900px;margin:0 auto}
+#zEpisodi .zepitem{display:flex;flex-direction:column;gap:8px;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:#fff}
+#zEpisodi .zepimg{position:relative;width:100%;aspect-ratio:4/3;border-radius:16px;background-size:cover;background-position:center;border:1.5px solid #e8b84a;box-shadow:0 0 0 3px rgba(22,41,90,.9),0 0 0 4px rgba(232,184,74,.45),0 8px 20px rgba(0,0,0,.35)}
+#zEpisodi .zepimg::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle at 30% 28%,#fff4c2,#ffc933 55%,#d99a0b) ;box-shadow:0 0 16px rgba(255,201,51,.6)}
+#zEpisodi .zepimg::before{content:"";position:absolute;left:50%;top:50%;margin:-9px 0 0 -5px;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #2a1f00;z-index:1}
+#zEpisodi .zepname{font:600 17px/1.25 var(--f-display,inherit);color:#ffe9a0}
+</style>
+<div id="zEpisodi" role="dialog" aria-modal="true" aria-labelledby="zEpTitle" hidden>
+  <div class="zephead">
+    <button class="zepback" id="zEpBack" type="button" aria-label="Torna indietro"><span aria-hidden="true">&larr;</span> Indietro</button>
+    <h2 id="zEpTitle">Gli episodi</h2>
+  </div>
+  <div class="zeplist" id="zEpList"></div>
+</div>
+<script>
+(function(){
+  var eps=[].slice.call(document.querySelectorAll('.eprow .ep[data-ep]'));
+  var tv=document.querySelector('.tvwrap'), box=document.getElementById('zEpisodi'), list=document.getElementById('zEpList');
+  if(!eps.length||!tv||!box) return;
+  function name(b){ var t=b.querySelector('.eptag'); return t?t.textContent.trim():'Episodio '+(+b.getAttribute('data-ep')+1); }
+  /* la casella sotto la TV, come quella del gioco */
+  var tile=document.createElement('button'); tile.type='button'; tile.className='zgame'; tile.id='zEpTile';
+  tile.innerHTML='<span class="zepthumb" aria-hidden="true"></span><span style="margin:0"><b>Gli episodi</b><span>'+eps.length+' cartoni: scegli quello che vuoi</span></span><span class="zplay" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg></span>';
+  tile.querySelector('.zepthumb').style.backgroundImage=eps[0].style.backgroundImage;
+  var wrap=document.createElement('div'); wrap.className='zepwrap'; wrap.innerHTML='<div class="label">Gli episodi</div>'; wrap.appendChild(tile);
+  tv.parentNode.insertBefore(wrap,tv.nextSibling);
+  /* l'elenco a schermo intero */
+  eps.forEach(function(b){
+    var it=document.createElement('button'); it.type='button'; it.className='zepitem';
+    it.innerHTML='<span class="zepimg" aria-hidden="true"></span><span class="zepname"></span>';
+    it.querySelector('.zepimg').style.backgroundImage=b.style.backgroundImage;
+    it.querySelector('.zepname').textContent=name(b);
+    it.setAttribute('aria-label','Guarda '+name(b));
+    it.addEventListener('click',function(){ close(); window.zoraOpenEpisode(+b.getAttribute('data-ep')); });
+    list.appendChild(it);
+  });
+  var y=0;
+  function open(){ y=scrollY; box.hidden=false; box.scrollTop=0; document.documentElement.style.overflow='hidden'; try{history.pushState({zep:1},'');}catch(e){} }
+  function close(){ if(box.hidden) return; box.hidden=true; document.documentElement.style.overflow=''; scrollTo(0,y); }
+  tile.addEventListener('click',open);
+  document.getElementById('zEpBack').addEventListener('click',function(){ if(history.state&&history.state.zep){ history.back(); } else close(); });
+  addEventListener('popstate',function(){ close(); });
+  /* se arriva la pausa, l'elenco si chiude */
+  var pz=document.getElementById('pause'); if(pz) new MutationObserver(function(){ if(!pz.hidden) close(); }).observe(pz,{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
+
 </body></html>
