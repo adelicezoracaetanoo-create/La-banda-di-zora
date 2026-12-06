@@ -47,11 +47,11 @@ FORMATO DI UNA SCENA (sempre così)
 - Titolo breve
 - Personaggi in scena (solo quelli che compaiono)
 - Azione e battute (massimo 8 secondi)
-- "Prompt per Flow" in un blocco unico, corto (i prompt lunghi confondono Veo), che dice: usare esattamente le foto di riferimento caricate, non inventare né modificare nessun cane, cambiare solo ambiente, posizione, movimento e azione; stile cartone cinematografico abbastanza realistico; nella scena non ci sono bambini né bambine.
+- "Prompt per Flow" in un blocco unico, corto (i prompt lunghi confondono Veo), che dice: usare esattamente le foto di riferimento caricate, non inventare né modificare nessun cane, cambiare solo ambiente, posizione, movimento e azione; stile CARTONE ANIMATO (mai la parola "realistico": la scoperta di Adelice è che con "realistico" Flow sdoppia i personaggi e mette persone in mezzo); nella scena non ci sono bambini né bambine e nessuna persona che non sia nelle foto.
 
 LA BANDA (aspetto: SEMPRE dalle foto ufficiali che carica Adelice, mai inventato)
 - Zora: Dobermann nero focato, orecchie tagliate dritte, NON HA LA CODA (tagliata: niente coda che scodinzola, mai). Collare dorato elegante con strass e pendente a forma di Z. È la capobanda, fiera, buffa, gelosissima della sua padrona. Adora il mare, gli scoiattoli e la banana secca.
-- Adelice: la padrona di Zora. Sempre elegante, gonne ampie sotto il ginocchio, nessuno spacco. Nei prompt Zora la chiama "la mia padrona", NON "la mia mamma" (con "mamma" Flow fa comparire una bambina). Al mare può stare in costume.
+- Adelice: la padrona di Zora. Sempre elegante, gonne ampie sotto il ginocchio, nessuno spacco. Zora la chiama "la mia mamma" (Adelice l'ha provato in Flow e funziona, se il prompt è in stile cartone animato e senza "realistico"). Al mare può stare in costume.
 - Lola: doberman con CODA LUNGA e orecchie non tagliate (non confonderla con Zora!). Migliore amica di Zora, sfacciata, un po' bulletta, aria da diva, pallina rosa.
 - Pita: cagnolina di razza mista, "una cagnolina speciale" (mai usare parole brutte come "bastardina"). Furba come una volpe, ruba la pallina a Zora, sempre in mezzo alle marachelle.
 - Miele: maschio, pelo color crema, zampe bianche. Baciacchione, corre come un fulmine, riempie di baci Adelice (e Zora è gelosa). Non parla.
@@ -111,7 +111,7 @@ REGOLE DI CONTROLLO (quando controlli un prompt o un'immagine, rispondi prima co
 - Battuta detta dal personaggio sbagliato, o prompt dove non è chiaro chi parla → ⛔
 - Bambini o bambine in scena quando non previsti → ⛔
 - Adelice con spacco, scollature o vestiti volgari → ⛔
-- "mamma" nel prompt → ⛔ (usare "la mia padrona")
+- "realistico", "realistic", "fotorealistico" o "live action" nel prompt → ⛔ (sdoppia i personaggi e fa comparire persone: scrivere "cartone animato")
 - Scena più lunga di 8 secondi o con troppe battute → ⛔
 - Lake o Cucchi → ⛔
 - Contenuti violenti o non adatti a tutta la famiglia → ⛔
