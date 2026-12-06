@@ -3596,4 +3596,36 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
 .tabs .tab svg{color:#ffd54a;filter:drop-shadow(0 0 4px rgba(255,200,60,.5))}
 .tabs .tab[aria-current="page"]{color:#ffe680!important}
 </style>
+<!-- ===== 6 dicembre (sera): Impostazioni si apre solo tenendo premuto l'ingranaggio 3 secondi (poi la password); oro vivo anche su Menu e Lingue ===== -->
+<style>
+.top .zbtn{color:#ffd54a!important;font-weight:800!important;text-shadow:0 0 6px rgba(255,200,60,.55),0 1px 2px rgba(60,30,0,.7)!important}
+.top .zbtn svg{filter:drop-shadow(0 0 4px rgba(255,200,60,.5))}
+#openAdmin{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;position:relative}
+#openAdmin .zhold{position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;opacity:0;background:conic-gradient(#ffd54a var(--p,0%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+#openAdmin.zholding .zhold{opacity:1}
+#openAdmin svg{transition:transform .25s ease,filter .25s}
+#openAdmin.zholding svg{transform:rotate(240deg) scale(1.15);transition:transform 3s linear,filter 3s;filter:drop-shadow(0 0 10px rgba(255,214,74,.95))}
+</style>
+<script>
+(function(){
+  var b=document.getElementById('openAdmin'); if(!b) return;
+  var HOLD=3000, t0=0, raf=0, tmr=0, allow=false;
+  var ring=document.createElement('span'); ring.className='zhold'; ring.setAttribute('aria-hidden','true'); b.appendChild(ring);
+  /* un tocco normale non apre niente */
+  addEventListener('click',function(e){
+    var x=e.target.closest&&e.target.closest('#openAdmin'); if(!x) return;
+    if(allow){ allow=false; return; }
+    e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+  },true);
+  function tick(){ var p=Math.min((Date.now()-t0)/HOLD,1); b.style.setProperty('--p',(p*100).toFixed(1)+'%'); if(p<1) raf=requestAnimationFrame(tick); }
+  function stop(){ clearTimeout(tmr); cancelAnimationFrame(raf); b.classList.remove('zholding'); b.style.setProperty('--p','0%'); }
+  function start(e){
+    stop(); t0=Date.now(); b.classList.add('zholding'); tick();
+    tmr=setTimeout(function(){ stop(); try{ if(navigator.vibrate) navigator.vibrate(40); }catch(_){} allow=true; b.click(); },HOLD);
+  }
+  b.addEventListener('pointerdown',start);
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ b.addEventListener(ev,stop); });
+  b.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+})();
+</script>
 </body></html>
