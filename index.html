@@ -1247,8 +1247,10 @@ body { color: var(--fg); }
       cin.hidden = true;
       try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
     }
-    $('#tvplay').addEventListener('click', function () { open(0); });
-    $('#tvposter').addEventListener('click', function () { open(0); });
+    /* la TV parte da un cartone a caso (aleatorio) */
+    function caso() { return Math.floor(Math.random() * LIST.length); }
+    $('#tvplay').addEventListener('click', function (e) { e.stopPropagation(); open(caso()); });
+    $('#tvposter').addEventListener('click', function () { open(caso()); });
     window.zoraOpenEpisode = open;
     $('#cClose').addEventListener('click', close);
     $('#cFit').addEventListener('click', function () {
@@ -1259,7 +1261,8 @@ body { color: var(--fg); }
     vid.addEventListener('play', function () { $('#cPlay').innerHTML = '&#9208;'; wake(); });
     vid.addEventListener('pause', function () { $('#cPlay').innerHTML = '&#9654;'; wake(); });
     vid.addEventListener('loadedmetadata', fit);
-    vid.addEventListener('ended', function () { load(i + 1); });
+    /* finito un cartone, ne parte un altro a caso (mai lo stesso due volte di fila) */
+    vid.addEventListener('ended', function () { var n = i; if (LIST.length > 1) while (n === i) n = Math.floor(Math.random() * LIST.length); load(n); });
     vid.addEventListener('click', function () { if (cin.classList.contains('idle')) wake(); else cin.classList.add('idle'); });
     window.addEventListener('resize', fit);
     /* scorrere col dito: verso sinistra o verso l'alto = cartone dopo, verso destra o verso il basso = cartone prima */
@@ -3208,6 +3211,37 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
   var t=first.querySelector('.eptag');
   if(now) now.textContent=t?t.textContent:'Episodio 1';
   var pb=document.getElementById('tvplay'); if(pb) pb.setAttribute('aria-label','Guarda l\'episodio');
+})();
+</script>
+<!-- ===== Aggiornamento 6 dicembre (pomeriggio): una sola TV grande con i cartoni, senza scritte degli episodi: si tocca e parte ===== -->
+<style>
+#tvnow{display:none!important}
+#tvscreen{aspect-ratio:4/5;max-height:82vh}
+.tvwrap{margin-top:4px}
+</style>
+<script>
+(function(){
+  /* via la fila "Gli episodi": i cartoni si guardano solo dalla TV (tocco = parte, poi uno dopo l'altro; col dito si passa al prossimo) */
+  var row=document.querySelector('.eprow'); if(row&&row.parentElement) row.parentElement.style.display='none';
+  var pb=document.getElementById('tvplay'); if(pb) pb.setAttribute('aria-label','Guarda i cartoni');
+})();
+</script>
+<!-- ===== Aggiornamento 6 dicembre: musica di sottofondo bassa da quando si apre l'app (si ferma quando parte un video o una canzone) ===== -->
+<script>
+(function(){
+  var SOTTOFONDO = ''; /* nome del file della canzone di sottofondo nel deposito, es. 'canzone-forever.mp3' (vuoto = spenta) */
+  var VOLUME = 0.12;   /* bassa, per non disturbare */
+  if(!SOTTOFONDO) return;
+  var a=new Audio(SOTTOFONDO); a.loop=true; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
+  var partita=false, fermi=0;
+  function altri(){ return Array.prototype.some.call(document.querySelectorAll('video,audio'),function(m){ return m!==a && !m.paused && !m.ended && !m.muted && m.getAttribute('data-sottofondo')!=='1'; }); }
+  function prova(){ if(document.hidden||altri()) return; var p=a.play(); if(p&&p.catch) p.catch(function(){}); partita=true; }
+  /* i telefoni fanno partire l'audio solo dopo il primo tocco: parte al primo tocco (anche su ENTRA) */
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function primo(){ if(!partita) prova(); },{capture:true,passive:true}); });
+  /* parte un video o una canzone: il sottofondo si ferma; quando finiscono, riprende piano */
+  document.addEventListener('play',function(e){ if(e.target!==a){ a.pause(); } },true);
+  ['pause','ended'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(e.target===a||!partita) return; clearTimeout(fermi); fermi=setTimeout(prova,1200); },true); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) a.pause(); else if(partita) prova(); });
 })();
 </script>
 <!-- ===== Aggiornamento 6 dicembre: ZA.IA prepara il fotogramma per continuare la scena con una foto nuova ===== -->
