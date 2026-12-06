@@ -668,8 +668,22 @@ body { color: var(--fg); }
               <button type="button" id="zbToon">🎨 Trasforma in cartone</button>
               <button type="button" id="zbStBtn">🏠 Storie della Casetta</button>
               <button type="button" id="zbFrBtn">🎬 Fotogramma per continuare</button>
+              <button type="button" id="zbArBtn">📚 Personaggi: foto, carattere e voce</button>
             </div>
             <div id="zbStories" hidden></div>
+            <div id="zbArch" hidden>
+              <p class="zbhint">Registra una volta foto ufficiale, carattere e voce di ogni personaggio. ZA.IA ricorda sempre il carattere e la voce di tutti; quando nomini un personaggio usa da sola anche la sua foto.</p>
+              <input id="zbArNome" type="text" placeholder="Nome (e soprannomi con la virgola: Pita, Pitta)" autocomplete="off">
+              <label class="zbchk" style="flex-direction:column;align-items:flex-start">Foto ufficiale <input type="file" id="zbArFoto" accept="image/*"></label>
+              <img id="zbArFotoP" class="zbfrp" alt="Foto scelta" hidden>
+              <textarea id="zbArCar" rows="3" placeholder="Carattere: es. sfacciata, un po' bulletta, aria da diva, adora la pallina rosa"></textarea>
+              <textarea id="zbArVoce" rows="2" placeholder="Voce (facoltativa): es. voce femminile giovane, squillante, un po' sfacciata"></textarea>
+              <div class="zbquick"><button type="button" id="zbArRec">🎙️ Registra la voce</button><label class="zbchk" style="gap:4px">oppure audio <input type="file" id="zbArAudio" accept="audio/*" style="max-width:150px"></label></div>
+              <p class="zbhint" id="zbArAudioInfo"></p>
+              <button class="btn" type="button" id="zbArSalva">Salva il personaggio</button>
+              <p class="zbhint" id="zbArMsg" aria-live="polite"></p>
+              <div id="zbArList" class="zbarlist"></div>
+            </div>
             <div id="zbFrame" hidden>
               <p class="zbhint">Per continuare in Flow con un personaggio nuovo: ZA.IA prende l'ultimo fotogramma e ci mette dentro chi arriva dalla foto nuova. Poi in Flow usi l'immagine come <b>fotogramma iniziale</b> (Frames to Video).</p>
               <label class="zbchk" style="flex-direction:column;align-items:flex-start">1. Ultimo fotogramma della scena <input type="file" id="zbFr1" accept="image/*"></label>
@@ -3055,7 +3069,8 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
       b.onclick=function(){ var t=m.testo; var x=t.match(/Prompt per Flow[^\n]*\n([\s\S]+)/i); var c=x?x[1].trim():t;
         (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(function(){b.textContent='Copiato!'},function(){b.textContent='Seleziona a mano'}); };
       if(/Prompt per Flow/i.test(m.testo)) b.textContent='Copia il prompt per Flow';
-      d.appendChild(b); }
+      d.appendChild(b);
+      if(m.rif&&m.rif.length&&window.zaiaMostraRif){ var rb=document.createElement('button'); rb.type='button'; rb.className='zbcopy'; rb.textContent='📚 Foto da caricare in Flow: '+m.rif.join(', '); rb.onclick=function(){ window.zaiaMostraRif(m.rif,d,rb); }; d.appendChild(rb); } }
     return d;
   }
   function render(){ var l=$('zbLog'); l.innerHTML='';
@@ -3073,7 +3088,7 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
     if(img) body.immagine={tipo:img.tipo,base64:img.base64};
     fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify(body)})
       .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
-      .then(function(j){ chat.push(j.errore?{ruolo:'zaia',testo:'⚠️ '+j.errore,err:true}:{ruolo:'zaia',testo:j.testo}); })
+      .then(function(j){ chat.push(j.errore?{ruolo:'zaia',testo:'⚠️ '+j.errore,err:true}:{ruolo:'zaia',testo:j.testo,rif:j.riferimenti||[]}); })
       .catch(function(){ chat.push({ruolo:'zaia',testo:'⚠️ Non riesco a raggiungere il cervello. Controlla internet e l\'indirizzo del Worker.',err:true}); })
       .then(function(){ busy=false; img=null; $('zbImgWrap').hidden=true; save(); render(); });
   }
@@ -3190,6 +3205,73 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
       .catch(function(){ out.textContent='⚠️ Non riesco a raggiungere il cervello. Controlla internet.'; })
       .then(function(){ go.disabled=false; });
   };
+})();
+</script>
+<!-- ===== Aggiornamento 6 dicembre: archivio di ZA.IA con foto e voce di ogni personaggio ===== -->
+<style>
+#zbArch{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(10,20,50,.7);border:1px solid rgba(232,184,74,.35)}#zbArch[hidden]{display:none}
+#zbArch input[type=file]{color:#fff4c2;font-size:14px;margin-top:4px}
+.zbarlist{display:flex;flex-direction:column;gap:8px}.zbar{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:14px;background:rgba(40,70,140,.35)}
+.zbar img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;background:#0a1432}.zbar b{color:#ffe27a}.zbar small{display:block;color:#fff4c2;font-size:13px;margin:2px 0 4px}
+.zbar .zbact{display:flex;gap:6px;flex-wrap:wrap}.zbar .zbact button,.zbar .zbact a{border:1px solid rgba(232,184,74,.7);background:none;color:#ffe27a;border-radius:999px;padding:3px 9px;font-size:12px;text-decoration:none;cursor:pointer}
+.zbrifs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.zbrifs a{display:flex;flex-direction:column;align-items:center;color:#ffe27a;font-size:12px;text-decoration:none}.zbrifs img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+#zbArRec.on{background:#c0392b;color:#fff}
+</style>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)}; if(!$('zbArch')) return;
+  function cfg(){ try{return JSON.parse(localStorage.getItem('zaiaBrain')||'null')}catch(e){return null} }
+  function call(body){ var c=cfg(); if(!c) return Promise.resolve({errore:'Prima collega ZA.IA (indirizzo e codice qui sopra).'});
+    return fetch(c.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':c.code},body:JSON.stringify(body)})
+      .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
+      .catch(function(){return {errore:'Non riesco a raggiungere il cervello. Controlla internet.'}}); }
+  function shrink(file){ return new Promise(function(ok,ko){ var r=new FileReader(); r.onload=function(){ var im=new Image(); im.onload=function(){
+      var s=Math.min(1,1280/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height); var u=c.toDataURL('image/jpeg',.88); ok({url:u,tipo:'image/jpeg',base64:u.split(',')[1]}); };
+      im.onerror=ko; im.src=r.result; }; r.onerror=ko; r.readAsDataURL(file); }); }
+  function blob64(b){ return new Promise(function(ok){ var r=new FileReader(); r.onload=function(){ ok({tipo:(b.type||'audio/webm').split(';')[0],base64:String(r.result).split(',')[1]}); }; r.readAsDataURL(b); }); }
+  var foto=null, audio=null, rec=null, pezzi=[], cache={};
+  function fotoDi(nome){ if(cache[nome]) return Promise.resolve(cache[nome]);
+    return call({azione:'rif_foto',nome:nome}).then(function(j){ if(j.errore) return null; cache[nome]='data:'+j.immagine.tipo+';base64,'+j.immagine.base64; return cache[nome]; }); }
+  function elenco(){ var l=$('zbArList'); l.innerHTML='<p class="zbhint">Carico i personaggi…</p>';
+    call({azione:'rif_elenco'}).then(function(j){ l.innerHTML='';
+      if(j.errore){ l.innerHTML='<p class="zbhint"></p>'; l.firstChild.textContent='⚠️ '+j.errore; return; }
+      if(!j.foto.length){ l.innerHTML='<p class="zbhint">Ancora nessun personaggio registrato.</p>'; return; }
+      j.foto.sort(function(a,b){return a.nome.localeCompare(b.nome)}).forEach(function(r){
+        var c=document.createElement('div'); c.className='zbar'; var im=document.createElement('img'); im.alt=r.nome; c.appendChild(im);
+        var t=document.createElement('div'); var b=document.createElement('b'); b.textContent=r.nome+(r.alias.length?' ('+r.alias.join(', ')+')':''); t.appendChild(b);
+        var sm=document.createElement('small'); sm.textContent=(r.carattere?('💛 '+r.carattere+'\n'):'💛 carattere non scritto\n')+(r.voce?('🎙️ '+r.voce):'🎙️ voce non registrata'); sm.style.whiteSpace='pre-wrap'; t.appendChild(sm);
+        var a=document.createElement('div'); a.className='zbact'; t.appendChild(a); c.appendChild(t);
+        var mod=document.createElement('button'); mod.type='button'; mod.textContent='Cambia'; mod.onclick=function(){ $('zbArNome').value=[r.nome].concat(r.alias).join(', '); $('zbArVoce').value=r.voce||''; $('zbArCar').value=r.carattere||''; $('zbArNome').scrollIntoView({block:'center'}); }; a.appendChild(mod);
+        var sv=document.createElement('a'); sv.textContent='Salva foto'; sv.download=r.nome+'.jpg'; a.appendChild(sv);
+        var del=document.createElement('button'); del.type='button'; del.textContent='Cancella'; del.onclick=function(){ if(confirm('Cancellare '+r.nome+' dall\'archivio?')) call({azione:'rif_cancella',nome:r.nome}).then(function(){ delete cache[r.nome]; elenco(); }); }; a.appendChild(del);
+        fotoDi(r.nome).then(function(u){ if(u){ im.src=u; sv.href=u; im.setAttribute('data-zoom','1'); } });
+        l.appendChild(c); });
+    }); }
+  $('zbArBtn').onclick=function(){ var a=$('zbArch'); a.hidden=!a.hidden; if(!a.hidden){ $('zbStories').hidden=true; if($('zbFrame')) $('zbFrame').hidden=true; elenco(); a.scrollIntoView({block:'start'}); } };
+  $('zbArFoto').onchange=function(e){ var f=e.target.files[0]; if(!f) return; shrink(f).then(function(x){ foto=x; $('zbArFotoP').src=x.url; $('zbArFotoP').hidden=false; }); };
+  $('zbArAudio').onchange=function(e){ var f=e.target.files[0]; if(!f) return; blob64(f).then(function(x){ audio=x; $('zbArAudioInfo').textContent='🎙️ Audio pronto: ZA.IA lo ascolta e scrive la voce quando salvi.'; }); };
+  $('zbArRec').onclick=function(){ var b=$('zbArRec');
+    if(rec&&rec.state==='recording'){ rec.stop(); return; }
+    if(!navigator.mediaDevices||!window.MediaRecorder){ $('zbArAudioInfo').textContent='Questo telefono non registra da qui: usa "oppure audio".'; return; }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){ pezzi=[]; rec=new MediaRecorder(st);
+      rec.ondataavailable=function(e){ if(e.data.size) pezzi.push(e.data); };
+      rec.onstop=function(){ st.getTracks().forEach(function(t){t.stop()}); b.classList.remove('on'); b.textContent='🎙️ Registra di nuovo';
+        blob64(new Blob(pezzi,{type:rec.mimeType||'audio/webm'})).then(function(x){ audio=x; $('zbArAudioInfo').textContent='🎙️ Voce registrata: ZA.IA la ascolta e scrive la descrizione quando salvi.'; }); };
+      rec.start(); b.classList.add('on'); b.textContent='⏹️ Ferma (10-20 secondi bastano)';
+      setTimeout(function(){ if(rec&&rec.state==='recording') rec.stop(); },30000);
+    }).catch(function(){ $('zbArAudioInfo').textContent='Il microfono non è permesso: usa "oppure audio".'; }); };
+  $('zbArSalva').onclick=function(){ var nome=$('zbArNome').value.trim(), msg=$('zbArMsg'), go=$('zbArSalva');
+    if(!nome){ msg.textContent='⚠️ Scrivi il nome.'; return; }
+    var body={azione:'rif_salva',nome:nome,voce:$('zbArVoce').value.trim(),carattere:$('zbArCar').value.trim()}; if(foto) body.immagine={tipo:foto.tipo,base64:foto.base64}; if(audio) body.audio=audio;
+    go.disabled=true; msg.textContent=audio?'Salvo e ZA.IA ascolta la voce…':'Salvo…';
+    call(body).then(function(j){ go.disabled=false;
+      if(j.errore){ msg.textContent='⚠️ '+j.errore; return; }
+      msg.textContent='✅ Salvato'+(j.voce?(' · voce: '+j.voce):''); delete cache[nome.split(',')[0].trim()];
+      foto=null; audio=null; $('zbArFoto').value=''; $('zbArAudio').value=''; $('zbArFotoP').hidden=true; $('zbArAudioInfo').textContent=''; $('zbArNome').value=''; $('zbArVoce').value=''; $('zbArCar').value=''; elenco(); }); };
+  /* sotto la risposta di ZA.IA: le foto dei personaggi nominati, da salvare e caricare in Flow */
+  window.zaiaMostraRif=function(nomi,box,btn){ btn.remove(); var w=document.createElement('div'); w.className='zbrifs'; box.appendChild(w);
+    nomi.forEach(function(n){ fotoDi(n).then(function(u){ if(!u) return; var a=document.createElement('a'); a.href=u; a.download=n+'.jpg'; var i=document.createElement('img'); i.src=u; i.alt=n; a.appendChild(i); a.appendChild(document.createTextNode(n)); w.appendChild(a); }); }); };
 })();
 </script>
 </body></html>

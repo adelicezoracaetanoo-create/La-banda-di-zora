@@ -12,6 +12,7 @@ const REGOLA_UTENTI = `
 
 const CARTONE = `Trasforma questa foto in un fotogramma di un grande film d'animazione 3D per famiglie: qualità cinematografica, pelo morbido e curato, occhi grandi ed espressivi e pieni di vita, luce calda e dorata, colori ricchi, atmosfera magica e affettuosa. È lo stile della serie "La Banda di Zora": ogni immagine deve sembrare un episodio della stessa serie, con lo stesso stile e la stessa luce.
 REGOLE OBBLIGATORIE:
+- Nessun doppione: ogni animale compare una sola volta, quanti ce ne sono nella foto.
 - Ogni animale (e ogni persona, se c'è) deve restare IDENTICO alla foto: stessa razza, stessi colori e macchie, stesse orecchie, stessa coda (se nella foto non ha la coda, non aggiungerla; se ce l'ha lunga, lasciala lunga), stessa taglia. Non inventare animali in più.
 - Le persone (solo nelle foto di Adelice) restano eleganti e adatte a tutta la famiglia: niente scollature né spacchi.
 - Niente scritte, loghi o marchi nell'immagine.
@@ -59,12 +60,24 @@ LA BANDA (aspetto: SEMPRE dalle foto ufficiali che carica Adelice, mai inventato
 - Tutti i cani della banda portano la medaglietta con la Z.
 - NON esistono e non vanno mai inseriti: Lake, Cucchi.
 
+DIFETTI DI FLOW/VEO DA EVITARE SEMPRE (regola chiarissima di Adelice)
+- MAI personaggi doppi: ogni personaggio compare UNA SOLA VOLTA (niente due Zora, niente golden in più). Nel prompt scrivi sempre il numero esatto: "In scena ci sono esattamente N animali: ..." e aggiungi "ogni personaggio compare una sola volta, nessun doppione, nessun altro animale".
+- MAI la battuta detta dal personaggio sbagliato (per esempio Zora che parla al posto di Lola). Nel prompt, per ogni battuta, scrivi chi parla con un segno che non si confonde (es. "Lola, la doberman CON la coda lunga e le orecchie morbide, apre la bocca e dice: ..."), e "solo lei muove la bocca, gli altri stanno zitti". Una battuta alla volta, mai due personaggi che parlano insieme.
+- Zora e Lola sono tutte e due doberman: quando sono insieme scrivi SEMPRE la differenza (Zora senza coda e orecchie dritte, collare dorato con la Z; Lola con coda lunga e orecchie morbide).
+- Massimo 2 personaggi che parlano per scena da 8 secondi.
+
+CARATTERI: ogni personaggio ha il SUO carattere e lo rispetti sempre in ogni scena e battuta (chi è dolce resta dolce, chi è sfacciata resta sfacciata, chi non parla non parla). Prendi il carattere dalla descrizione della Banda qui sotto e dalle SCHEDE DELL'ARCHIVIO; se Adelice nomina un personaggio di cui non conosci il carattere, chiediglielo invece di inventarlo.
+VOCI: ogni personaggio dell'archivio può avere la sua VOCE descritta. Quando un personaggio parla in una scena, nel "Prompt per Flow" scrivi la sua voce con le STESSE parole dell'archivio, ogni volta uguale, così in tutte le scene ha la stessa voce. Se un personaggio parla e non ha la voce registrata, dillo ad Adelice. Ricorda che Flow/Veo non copia una registrazione: crea la voce dalla descrizione.
+ARCHIVIO FOTO: Adelice registra nell'app la foto ufficiale di ogni personaggio. Quando lei nomina un personaggio registrato, la sua foto ti arriva insieme al messaggio: usala per l'aspetto e per i controlli. Se nomina un personaggio che non ha la foto nell'archivio, diglielo e chiedi di registrarla. Nel "Prompt per Flow" ricorda di caricare in Flow le foto dei personaggi in scena (l'app gliele mostra sotto la tua risposta).
+
 LUOGHI: area cani, parco La Tesoriera (vecchietti che giocano a carte, casetta dei gatti), la Pellerina (Torino), Monaco e il mare.
 
 REGOLE DI CONTROLLO (quando controlli un prompt o un'immagine, rispondi prima con ✅ VA BENE oppure ⛔ DA CORREGGERE, poi l'elenco preciso)
 - Zora con la coda, o con orecchie lunghe/cadenti → ⛔
 - Lola senza coda lunga, o Lola e Zora scambiate → ⛔
 - Cani che non sono nelle foto, o golden retriever in più (deve esserci solo Lucky) → ⛔
+- Un personaggio doppio (due Zora, due Lucky...) → ⛔
+- Battuta detta dal personaggio sbagliato, o prompt dove non è chiaro chi parla → ⛔
 - Bambini o bambine in scena quando non previsti → ⛔
 - Adelice con spacco, scollature o vestiti volgari → ⛔
 - "mamma" nel prompt → ⛔ (usare "la mia padrona")
@@ -166,6 +179,104 @@ async function segnaStoria(env, d, h) {
   return risposta({ ok: true }, 200, h);
 }
 
+// ---------- Archivio delle foto dei personaggi (solo Adelice): le registri una volta, ZA.IA le usa da sola quando nomini il personaggio ----------
+function norm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+function chiaveRif(nome) { return 'rif:' + norm(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+async function elencoRif(env) {
+  const out = []; let cursor;
+  do {
+    const l = await env.CASETTA.list({ prefix: 'rif:', cursor });
+    for (const k of l.keys) out.push({ chiave: k.name, nome: (k.metadata && k.metadata.nome) || k.name.slice(4), alias: (k.metadata && k.metadata.alias) || [] });
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+  // voce e carattere stanno in una scheda di testo a parte (rift:...)
+  await Promise.all(out.map(async r => {
+    const t = await env.CASETTA.get('rift:' + r.chiave.slice(4));
+    let j = {}; if (t) try { j = JSON.parse(t); } catch (e) {}
+    r.voce = j.voce || ''; r.carattere = j.carattere || '';
+  }));
+  return out;
+}
+
+// tutte le schede dell'archivio in poche righe, per ricordare sempre il carattere e la voce di ogni personaggio
+async function schedeArchivio(env) {
+  if (!env.CASETTA) return '';
+  const l = await elencoRif(env);
+  if (!l.length) return '';
+  return '\n\nSCHEDE DELL\'ARCHIVIO DI ADELICE (sono le più aggiornate: se dicono qualcosa di diverso dalla descrizione sopra, vale l\'archivio):\n' +
+    l.map(r => '- ' + r.nome + (r.alias.length ? ' (anche ' + r.alias.join(', ') + ')' : '') + (r.carattere ? ' — CARATTERE: ' + r.carattere : '') + (r.voce ? ' — VOCE: ' + r.voce : ' — voce non registrata')).join('\n');
+}
+
+// trova i personaggi registrati nominati nel testo (nome o soprannomi) e restituisce le loro foto (massimo 4)
+async function fotoNominate(env, testo) {
+  if (!env.CASETTA) return [];
+  const t = ' ' + norm(testo).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  const trovati = [];
+  for (const r of await elencoRif(env)) {
+    const nomi = [r.nome].concat(r.alias).map(n => norm(n).replace(/[^a-z0-9]+/g, ' ').trim()).filter(Boolean);
+    if (nomi.some(n => t.includes(' ' + n + ' '))) trovati.push(r);
+    if (trovati.length >= 4) break;
+  }
+  const foto = [];
+  for (const r of trovati) {
+    const v = await env.CASETTA.get(r.chiave);
+    if (v) try { const j = JSON.parse(v); foto.push({ nome: r.nome, voce: r.voce, carattere: r.carattere, tipo: j.tipo || 'image/jpeg', base64: j.base64 }); } catch (e) {}
+  }
+  return foto;
+}
+
+async function archivioRif(env, d, h) {
+  if (!env.CASETTA) return risposta({ errore: "L'archivio non è collegato (manca CASETTA)." }, 503, h);
+  if (d.azione === 'rif_elenco') return risposta({ foto: (await elencoRif(env)).map(r => ({ nome: r.nome, alias: r.alias, voce: r.voce, carattere: r.carattere })) }, 200, h);
+  const nomi = String(d.nome || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!nomi.length) return risposta({ errore: 'Scrivi il nome del personaggio.' }, 400, h);
+  const k = chiaveRif(nomi[0]);
+  if (k === 'rif:') return risposta({ errore: 'Nome non valido.' }, 400, h);
+  if (d.azione === 'rif_salva') {
+    // si può salvare: la foto, la voce (scritta), oppure un audio da cui ZA.IA ricava la descrizione della voce
+    const vecchio = await env.CASETTA.get(k);
+    let base = null;
+    if (vecchio) try { base = JSON.parse(vecchio); } catch (e) {}
+    const kt = 'rift:' + k.slice(4);
+    let info = {}; const vt = await env.CASETTA.get(kt); if (vt) try { info = JSON.parse(vt); } catch (e) {}
+    const im = d.immagine;
+    if (im && im.base64) {
+      if (im.base64.length > 7000000) return risposta({ errore: 'La foto è troppo grande.' }, 400, h);
+      base = { tipo: im.tipo || 'image/jpeg', base64: im.base64 };
+    }
+    if (!base) return risposta({ errore: 'Scegli la foto del personaggio.' }, 400, h);
+    let voce = typeof d.voce === 'string' ? d.voce.trim() : (info.voce || '');
+    const carattere = (typeof d.carattere === 'string' ? d.carattere.trim() : (info.carattere || '')).slice(0, 600);
+    if (d.audio && d.audio.base64) {
+      if (d.audio.base64.length > 9000000) return risposta({ errore: "L'audio è troppo lungo: bastano 10-20 secondi." }, 400, h);
+      const ga = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.MODELLO || MODELLO_PREDEFINITO}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [
+          { text: `Ascolta questa registrazione: è la voce (o il verso) del personaggio "${nomi[0]}" della serie animata La Banda di Zora. Descrivi la voce in UNA riga in italiano, massimo 200 caratteri, utile per un generatore di video (Veo): tono (acuto/medio/grave), età apparente, maschile/femminile, ritmo, carattere (dolce, sfacciata, buffa...), accento se c'è. Solo la descrizione, niente altro.` },
+          { inline_data: { mime_type: d.audio.tipo || 'audio/webm', data: d.audio.base64 } }
+        ] }], generationConfig: { temperature: 0.2 } })
+      });
+      const ja = await ga.json().catch(() => ({}));
+      if (!ga.ok) return risposta({ errore: 'Non riesco ad ascoltare l\'audio: ' + ((ja.error && ja.error.message) || ga.status) }, 502, h);
+      const desc = ((((ja.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('').trim();
+      if (desc) voce = desc;
+    }
+    voce = voce.slice(0, 300);
+    await env.CASETTA.put(k, JSON.stringify(base), { metadata: { nome: nomi[0].slice(0, 40), alias: nomi.slice(1, 6).map(a => a.slice(0, 40)) } });
+    await env.CASETTA.put(kt, JSON.stringify({ voce, carattere }));
+    return risposta({ ok: true, voce, carattere }, 200, h);
+  }
+  if (d.azione === 'rif_foto') {
+    const v = await env.CASETTA.get(k);
+    if (!v) return risposta({ errore: 'Foto non trovata.' }, 404, h);
+    const j = JSON.parse(v); return risposta({ immagine: { tipo: j.tipo, base64: j.base64 } }, 200, h);
+  }
+  if (d.azione === 'rif_cancella') { await env.CASETTA.delete(k); await env.CASETTA.delete('rift:' + k.slice(4)); return risposta({ ok: true }, 200, h); }
+  return risposta({ errore: 'Azione sconosciuta.' }, 400, h);
+}
+
 function cors(req, env) {
   const origin = req.headers.get('Origin') || '';
   const ok = (env.ORIGINI || '*').split(',').map(s => s.trim());
@@ -201,6 +312,7 @@ export default {
       return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
     }
     if (dati.azione === 'storie') return elencoStorie(env, dati, h);
+    if (/^rif_/.test(String(dati.azione || ''))) return archivioRif(env, dati, h);
     if (dati.azione === 'foto') return leggiFoto(env, dati, h);
     if (dati.azione === 'segna') return segnaStoria(env, dati, h);
 
@@ -241,14 +353,16 @@ export default {
     // Fotogramma per continuare la scena: ultimo fotogramma + 1-3 foto nuove (chi entra in scena). Solo Adelice.
     if (dati.azione === 'fotogramma') {
       const imgs = Array.isArray(dati.immagini) ? dati.immagini.filter(x => x && x.base64).slice(0, 4) : [];
-      if (imgs.length < 2) return risposta({ errore: "Servono l'ultimo fotogramma e almeno una foto nuova." }, 400, h);
+      const usate = [];
+      if (imgs.length < 4 && dati.nota) for (const f of await fotoNominate(env, dati.nota)) { if (imgs.length >= 4) break; imgs.push(f); usate.push(f.nome); }
+      if (imgs.length < 2) return risposta({ errore: "Servono l'ultimo fotogramma e almeno una foto nuova (oppure scrivi nella richiesta il nome di un personaggio che hai registrato nelle Foto dei personaggi)." }, 400, h);
       if (imgs.some(x => x.base64.length > 7000000)) return risposta({ errore: 'Una foto è troppo grande.' }, 400, h);
       let testo = `La PRIMA immagine è l'ultimo fotogramma di una scena della serie animata "La Banda di Zora". Le immagini dopo sono foto di riferimento di chi deve ENTRARE in questa scena.
 Crea il fotogramma successivo:
 - Tieni IDENTICA la prima immagine: stesso luogo, stessa luce, stessa inquadratura, stesso stile da cartone, e tutti i personaggi che ci sono già, con lo stesso aspetto e più o meno nella stessa posizione.
 - Aggiungi nella scena il personaggio (o i personaggi) delle foto di riferimento, copiando ESATTAMENTE il suo aspetto (razza, colori, macchie, orecchie, coda: se non ha la coda non aggiungerla, se ce l'ha lunga lasciala lunga, taglia) ma disegnato nello stesso stile da cartone della prima immagine, come se fosse sempre stato parte della serie.
 - Mettilo in modo naturale, a terra, con proporzioni giuste rispetto agli altri. Non coprire i personaggi che c'erano già.
-- Non inventare animali o persone in più. Niente scritte, loghi o marchi. Adelice resta elegante (niente scollature né spacchi).
+- Non inventare animali o persone in più. Ogni personaggio compare UNA SOLA VOLTA: nessun doppione. Niente scritte, loghi o marchi. Adelice resta elegante (niente scollature né spacchi).
 - Stessa forma (verticale/orizzontale) della prima immagine.`;
       if (dati.nota) testo += '\nCosa succede (richiesta di Adelice): ' + String(dati.nota).slice(0, 1000);
       const parts = [{ text: testo }].concat(imgs.map(x => ({ inline_data: { mime_type: x.tipo || 'image/jpeg', data: x.base64 } })));
@@ -264,7 +378,7 @@ Crea il fotogramma successivo:
       const d = pic && (pic.inline_data || pic.inlineData);
       const nota = pf.map(p => p.text || '').join('').trim();
       if (!d) return risposta({ errore: 'Google non ha creato il fotogramma. ' + (nota || 'Riprova o cambia foto.') }, 502, h);
-      return risposta({ immagine: { tipo: d.mime_type || d.mimeType || 'image/png', base64: d.data }, testo: nota }, 200, h);
+      return risposta({ immagine: { tipo: d.mime_type || d.mimeType || 'image/png', base64: d.data }, testo: nota, riferimenti: usate }, 200, h);
     }
 
     // messaggi: [{ruolo:'io'|'zaia', testo:'...'}], immagine: {tipo:'image/jpeg', base64:'...'} (facoltativa, solo sull'ultimo messaggio)
@@ -277,6 +391,13 @@ Crea il fotogramma successivo:
       }
       return { role: m.ruolo === 'zaia' ? 'model' : 'user', parts };
     });
+    // foto ufficiali dei personaggi nominati nell'ultimo messaggio (dall'archivio di Adelice)
+    const rif = await fotoNominate(env, (msgs[msgs.length - 1] || {}).testo);
+    if (rif.length) {
+      const ultimo = contents[contents.length - 1];
+      ultimo.parts.push({ text: 'Foto ufficiali dei personaggi nominati (archivio di Adelice), usale per controllare e descrivere il loro aspetto: ' + rif.map(r => r.nome).join(', ') });
+      for (const r of rif) ultimo.parts.push({ text: 'Foto ufficiale di ' + r.nome + ':' + (r.voce ? ' (VOCE di ' + r.nome + ': ' + r.voce + ')' : '') }, { inline_data: { mime_type: r.tipo, data: r.base64 } });
+    }
 
     const modello = env.MODELLO || MODELLO_PREDEFINITO;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent`;
@@ -284,7 +405,7 @@ Crea il fotogramma successivo:
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
       body: JSON.stringify({
-        system_instruction: { parts: [{ text: ZAIA }] },
+        system_instruction: { parts: [{ text: ZAIA + await schedeArchivio(env) }] },
         contents,
         generationConfig: { temperature: 0.8, maxOutputTokens: 2048 }
       })
@@ -295,6 +416,6 @@ Crea il fotogramma successivo:
       return risposta({ errore: msg }, 502, h);
     }
     const testo = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
-    return risposta({ testo: testo || 'Non ho una risposta, riprova con altre parole.' }, 200, h);
+    return risposta({ testo: testo || 'Non ho una risposta, riprova con altre parole.', riferimenti: rif.map(r => r.nome) }, 200, h);
   }
 };
