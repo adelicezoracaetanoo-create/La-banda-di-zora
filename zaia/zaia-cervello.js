@@ -353,6 +353,77 @@ async function memoriaFilm(env) {
     `- MINI FILM — ${f.titolo} (${f.durata || 'durata non detta'}), scene fatte: ${f.fatte}/${f.scene.length}\n  Storia: ${f.storia}\n  ` + f.scene.join('\n  ')).join('\n');
 }
 
+// ---------- Il mio archivio: tutte le cose di Adelice, con la ricerca (Workers KV, collegamento CASETTA) ----------
+// Testi (scene, prompt, storyboard, mini film, note) e file fino a ~15 MB (foto, video corti, audio).
+const TIPI_ARCHIVIO = ['cartone', 'serie', 'mini film', 'scena', 'prompt', 'storyboard', 'foto', 'video', 'audio', 'nota'];
+const MAX_FILE_B64 = 20 * 1024 * 1024; // senza magazzino R2: circa 15 MB di file (Workers KV tiene al massimo 25 MB per voce)
+const MAX_FILE_B64_R2 = 95 * 1024 * 1024; // con il magazzino R2 (collegamento MAGAZZINO): circa 70 MB per file, 10 GB gratis in tutto
+
+// chiave per aprire un file del magazzino senza scrivere il codice segreto nell'indirizzo
+async function firma(env, id) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(env.CODICE + ':archivio:' + id));
+  return Array.from(new Uint8Array(b)).slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function base64InByte(b64) { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+
+async function archivio(req, env, d, h) {
+  if (!env.CASETTA) return risposta({ errore: 'L\'archivio non è collegato (manca CASETTA).' }, 503, h);
+  if (d.azione === 'arch_salva') {
+    const titolo = String(d.titolo || '').trim().slice(0, 120);
+    const testo = String(d.testo || '').slice(0, 60000);
+    if (!titolo && !testo && !d.file) return risposta({ errore: 'Non c\'è niente da salvare.' }, 400, h);
+    let file = null;
+    if (d.file && d.file.base64) {
+      if (d.file.base64.length > (env.MAGAZZINO ? MAX_FILE_B64_R2 : MAX_FILE_B64)) return risposta({ errore: env.MAGAZZINO ? 'Il file è troppo grande (massimo circa 70 MB).' : 'Il file è troppo grande (massimo circa 15 MB finché non colleghi il magazzino R2).' }, 413, h);
+      file = { tipo: String(d.file.tipo || 'application/octet-stream').slice(0, 60), nome: String(d.file.nome || '').slice(0, 120), base64: d.file.base64 };
+    }
+    const id = d.id && /^[a-z0-9-]{6,40}$/.test(d.id) ? d.id : Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 6);
+    const prima = d.id ? JSON.parse(await env.CASETTA.get('arch:' + id) || '{}') : {};
+    const voce = {
+      id, titolo: titolo || testo.split('\n').find(r => r.trim()).slice(0, 80) || 'Senza titolo',
+      tipo: TIPI_ARCHIVIO.includes(d.tipo) ? d.tipo : (prima.tipo || 'nota'),
+      testo, tag: String(d.tag || '').slice(0, 200),
+      file: file ? { tipo: file.tipo, nome: file.nome, kb: Math.round(file.base64.length * 0.75 / 1024) } : (prima.file || null),
+      data: prima.data || new Date().toISOString(), aggiornato: new Date().toISOString()
+    };
+    if (file && env.MAGAZZINO) { await env.MAGAZZINO.put('archivio/' + id, base64InByte(file.base64), { httpMetadata: { contentType: file.tipo } }); voce.file.r2 = true; }
+    else if (file) await env.CASETTA.put('archf:' + id, JSON.stringify(file));
+    await env.CASETTA.put('arch:' + id, JSON.stringify(voce), { metadata: { titolo: voce.titolo.slice(0, 80), tipo: voce.tipo } });
+    return risposta({ ok: true, voce }, 200, h);
+  }
+  if (d.azione === 'arch_cerca') {
+    // cerca in titolo, tipo, etichette e testo; tutte le parole devono esserci
+    const parole = norm(d.cerca).split(/\s+/).filter(Boolean);
+    const tipo = TIPI_ARCHIVIO.includes(d.tipo) ? d.tipo : '';
+    const tutte = []; let cursor;
+    do { const l = await env.CASETTA.list({ prefix: 'arch:', cursor, limit: 1000 }); tutte.push(...l.keys); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+    const voci = [];
+    for (const k of tutte) {
+      if (tipo && k.metadata && k.metadata.tipo !== tipo) continue;
+      const v = await env.CASETTA.get(k.name); if (!v) continue;
+      let x; try { x = JSON.parse(v); } catch (e) { continue; }
+      const dove = norm([x.titolo, x.tipo, x.tag, x.testo, x.file && x.file.nome].join(' '));
+      if (parole.every(p => dove.includes(p))) {
+        if (x.file && x.file.r2) x.file.url = new URL(req.url).origin + '/archivio/' + x.id + '?k=' + await firma(env, x.id);
+        voci.push({ ...x, testo: x.testo.slice(0, 4000) });
+      }
+    }
+    voci.sort((a, b) => (b.aggiornato || '').localeCompare(a.aggiornato || ''));
+    return risposta({ voci: voci.slice(0, 100), totale: voci.length }, 200, h);
+  }
+  if (d.azione === 'arch_file') {
+    const f = await env.CASETTA.get('archf:' + String(d.id || ''));
+    if (!f) return risposta({ errore: 'File non trovato.' }, 404, h);
+    return risposta({ file: JSON.parse(f) }, 200, h);
+  }
+  if (d.azione === 'arch_cancella') {
+    await env.CASETTA.delete('arch:' + String(d.id || '')); await env.CASETTA.delete('archf:' + String(d.id || ''));
+    if (env.MAGAZZINO) await env.MAGAZZINO.delete('archivio/' + String(d.id || ''));
+    return risposta({ ok: true }, 200, h);
+  }
+  return risposta({ errore: 'Azione sconosciuta.' }, 400, h);
+}
+
 function cors(req, env) {
   const origin = req.headers.get('Origin') || '';
   const ok = (env.ORIGINI || '*').split(',').map(s => s.trim());
@@ -373,6 +444,17 @@ export default {
   async fetch(req, env) {
     const h = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+    if (req.method === 'GET' && env.MAGAZZINO && env.CODICE) {
+      const u = new URL(req.url), m = u.pathname.match(/^\/archivio\/([a-z0-9-]{6,40})$/);
+      if (m) {
+        if (u.searchParams.get('k') !== await firma(env, m[1])) return new Response('Non permesso', { status: 403 });
+        const o = await env.MAGAZZINO.get('archivio/' + m[1], { range: req.headers });
+        if (!o) return new Response('Non trovato', { status: 404 });
+        const hd = new Headers(); o.writeHttpMetadata(hd); hd.set('etag', o.httpEtag); hd.set('Accept-Ranges', 'bytes'); hd.set('Cache-Control', 'private, max-age=3600');
+        if (o.range) { const s = o.range.offset || 0, len = o.range.length || (o.size - s); hd.set('Content-Range', `bytes ${s}-${s + len - 1}/${o.size}`); return new Response(o.body, { status: 206, headers: hd }); }
+        return new Response(o.body, { headers: hd });
+      }
+    }
     if (req.method !== 'POST') return risposta({ ok: true, chi: 'ZA.IA è sveglia' }, 200, h);
 
     const adelice = !!env.CODICE && req.headers.get('X-ZAIA-Codice') === env.CODICE;
@@ -391,6 +473,7 @@ export default {
     if (dati.azione === 'film_elenco') return risposta({ film: await elencoFilm(env) }, 200, h);
     if (dati.azione === 'film_cancella') { if (env.CASETTA) await env.CASETTA.delete(chiaveFilm(dati.titolo)); return risposta({ ok: true }, 200, h); }
     if (/^rif_/.test(String(dati.azione || ''))) return archivioRif(env, dati, h);
+    if (/^arch_/.test(String(dati.azione || ''))) return archivio(req, env, dati, h);
     if (dati.azione === 'foto') return leggiFoto(env, dati, h);
     if (dati.azione === 'segna') return segnaStoria(env, dati, h);
 

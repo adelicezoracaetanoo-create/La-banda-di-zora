@@ -9,6 +9,8 @@
   "workers_dev": true,
   "keep_vars": true,
   "observability": { "enabled": true },
+  // Magazzino R2 per l'archivio (10 GB gratis): quando il bucket "zaia-archivio" esiste, aggiungere qui sotto:
+  // "r2_buckets": [ { "binding": "MAGAZZINO", "bucket_name": "zaia-archivio" } ],
   "kv_namespaces": [
     { "binding": "CASETTA", "id": "826f3f985f2c426f8067b4eeaa31c893" }
   ]

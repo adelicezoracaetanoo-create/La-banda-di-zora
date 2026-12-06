@@ -684,6 +684,7 @@ body { color: var(--fg); }
               <button type="button" id="zbStBtn">🏠 Storie della Casetta</button>
               <button type="button" id="zbFrBtn">🎬 Fotogramma per continuare</button>
               <button type="button" id="zbArBtn">📚 Personaggi: foto, carattere e voce</button>
+              <button type="button" id="zbMioBtn">🗄️ Il mio archivio</button>
             </div>
             <div id="zbStories" hidden></div>
             <div id="zbArch" hidden>
@@ -698,6 +699,20 @@ body { color: var(--fg); }
               <button class="btn" type="button" id="zbArSalva">Salva il personaggio</button>
               <p class="zbhint" id="zbArMsg" aria-live="polite"></p>
               <div id="zbArList" class="zbarlist"></div>
+            </div>
+            <div id="zbMio" hidden>
+              <p class="zbhint">Qui salvi tutte le tue cose: scene, prompt, storyboard, mini film, note, foto, video e audio. Poi le ritrovi cercando.</p>
+              <input id="zbMioCerca" type="search" placeholder="🔍 Cerca: Lola, mare, mini film Scelta…" autocomplete="off">
+              <div class="zbquick" id="zbMioTipi"></div>
+              <div id="zbMioList" class="zbarlist"></div>
+              <div class="zbhint" style="color:#ffe27a;font-weight:700;margin-top:6px">➕ Salva una cosa nuova</div>
+              <select id="zbMioTipo"></select>
+              <input id="zbMioTit" type="text" placeholder="Titolo (es. Lola ruba la pallina – scena 2)" autocomplete="off">
+              <textarea id="zbMioTesto" rows="3" placeholder="Testo, prompt, appunti… (facoltativo)"></textarea>
+              <input id="zbMioTag" type="text" placeholder="Etichette (es. Zora, Lola, parco, dicembre)" autocomplete="off">
+              <label class="zbchk" style="flex-direction:column;align-items:flex-start">File (foto, video corto, audio) <input type="file" id="zbMioFile" accept="image/*,video/*,audio/*"></label>
+              <button class="btn" type="button" id="zbMioSalva">💾 Salva nell'archivio</button>
+              <p class="zbhint" id="zbMioMsg" aria-live="polite"></p>
             </div>
             <div id="zbFrame" hidden>
               <p class="zbhint">Per continuare in Flow con un personaggio nuovo: ZA.IA prende l'ultimo fotogramma e ci mette dentro chi arriva dalla foto nuova. Poi in Flow usi l'immagine come <b>fotogramma iniziale</b> (Frames to Video).</p>
@@ -3085,6 +3100,7 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
         (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(function(){b.textContent='Copiato!'},function(){b.textContent='Seleziona a mano'}); };
       if(/Prompt per Flow/i.test(m.testo)) b.textContent='Copia il prompt per Flow';
       d.appendChild(b);
+      if(window.zaiaArchivia){ var ab=document.createElement('button'); ab.type='button'; ab.className='zbcopy'; ab.textContent='💾 Salva nell\'archivio'; ab.onclick=function(){ window.zaiaArchivia(m.testo,ab); }; d.appendChild(ab); }
       if(m.rif&&m.rif.length&&window.zaiaMostraRif){ var rb=document.createElement('button'); rb.type='button'; rb.className='zbcopy'; rb.textContent='📚 Foto da caricare in Flow: '+m.rif.join(', '); rb.onclick=function(){ window.zaiaMostraRif(m.rif,d,rb); }; d.appendChild(rb); } }
     return d;
   }
@@ -3231,6 +3247,74 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
       .catch(function(){ out.textContent='⚠️ Non riesco a raggiungere il cervello. Controlla internet.'; })
       .then(function(){ go.disabled=false; });
   };
+})();
+</script>
+<!-- ===== Aggiornamento 6 dicembre: Il mio archivio (salvataggio e ricerca di tutte le cose di Adelice) ===== -->
+<style>
+#zbMio{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:rgba(10,20,50,.7);border:1px solid rgba(232,184,74,.35)}#zbMio[hidden]{display:none}
+#zbMio input[type=file]{color:#fff4c2;font-size:14px;margin-top:4px}
+#zbMio select,#zbMio input[type=search]{font-size:16px;padding:8px 10px;border-radius:12px;border:1px solid rgba(232,184,74,.5);background:rgba(255,255,255,.08);color:#fff4c2}
+.zbmio pre{white-space:pre-wrap;color:#fff4c2;font:13px/1.4 inherit;margin:4px 0;max-height:220px;overflow:auto}
+.zbmio video,.zbmio img.zbmiof{display:block;max-width:100%;border-radius:12px;margin-top:6px}.zbmio audio{width:100%;margin-top:6px}
+</style>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)}; if(!$('zbMio')) return;
+  var TIPI=[['cartone','🐾 Cartone'],['serie','📺 Serie'],['mini film','🎬 Mini film'],['scena','✍️ Scena'],['prompt','🔤 Prompt'],['storyboard','🗂️ Storyboard'],['foto','🖼️ Foto'],['video','🎞️ Video'],['audio','🎵 Audio'],['nota','📝 Nota']];
+  var filtro='', file=null, timer=null;
+  function cfg(){ try{return JSON.parse(localStorage.getItem('zaiaBrain')||'null')}catch(e){return null} }
+  function call(body){ var c=cfg(); if(!c) return Promise.resolve({errore:'Prima collega ZA.IA (indirizzo e codice qui sopra).'});
+    return fetch(c.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':c.code},body:JSON.stringify(body)})
+      .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
+      .catch(function(){return {errore:'Non riesco a raggiungere il cervello. Controlla internet.'}}); }
+  function etichetta(t){ for(var i=0;i<TIPI.length;i++) if(TIPI[i][0]===t) return TIPI[i][1]; return t; }
+  TIPI.forEach(function(t){ var o=document.createElement('option'); o.value=t[0]; o.textContent=t[1]; $('zbMioTipo').appendChild(o);
+    var b=document.createElement('button'); b.type='button'; b.textContent=t[1]; b.onclick=function(){ filtro=filtro===t[0]?'':t[0];
+      Array.prototype.forEach.call($('zbMioTipi').children,function(x){ x.classList.toggle('on',x===b&&filtro!==''); }); cerca(); }; $('zbMioTipi').appendChild(b); });
+  $('zbMioTipo').value='nota';
+  function apriFile(v,box,btn){ btn.disabled=true; btn.textContent='Apro…';
+    if(v.file&&v.file.url){ btn.remove(); var t=v.file.tipo||'', el=/^video/.test(t)?document.createElement('video'):/^audio/.test(t)?document.createElement('audio'):document.createElement('img');
+      if(el.tagName==='IMG'){ el.className='zbmiof'; el.alt=v.titolo; el.setAttribute('data-zoom','1'); } else { el.controls=true; el.playsInline=true; el.preload='metadata'; }
+      el.src=v.file.url; box.appendChild(el); var a=document.createElement('a'); a.href=v.file.url; a.download=v.file.nome||v.titolo; a.textContent='Salva sul telefono'; a.className='zbcopy'; a.style.display='inline-block'; box.appendChild(a); return; }
+    call({azione:'arch_file',id:v.id}).then(function(j){ btn.remove(); if(j.errore){ var e=document.createElement('small'); e.textContent='⚠️ '+j.errore; box.appendChild(e); return; }
+      var u='data:'+j.file.tipo+';base64,'+j.file.base64, el;
+      if(/^video/.test(j.file.tipo)){ el=document.createElement('video'); el.controls=true; el.playsInline=true; el.setAttribute('controlsList','nodownload'); }
+      else if(/^audio/.test(j.file.tipo)){ el=document.createElement('audio'); el.controls=true; }
+      else { el=document.createElement('img'); el.className='zbmiof'; el.alt=v.titolo; el.setAttribute('data-zoom','1'); }
+      el.src=u; box.appendChild(el);
+      var a=document.createElement('a'); a.href=u; a.download=j.file.nome||v.titolo; a.textContent='Salva sul telefono'; a.className='zbcopy'; a.style.display='inline-block'; box.appendChild(a); }); }
+  function cerca(){ var l=$('zbMioList'); l.innerHTML='<p class="zbhint">Cerco…</p>';
+    call({azione:'arch_cerca',cerca:$('zbMioCerca').value,tipo:filtro}).then(function(j){ l.innerHTML='';
+      if(j.errore){ l.innerHTML='<p class="zbhint"></p>'; l.firstChild.textContent='⚠️ '+j.errore; return; }
+      var info=document.createElement('p'); info.className='zbhint'; info.textContent=j.totale?(j.totale+(j.totale===1?' cosa trovata':' cose trovate')+(j.totale>100?' (mostro le 100 più recenti)':'')):'Niente trovato.'; l.appendChild(info);
+      j.voci.forEach(function(v){ var c=document.createElement('div'); c.className='zbar zbmio'; var t=document.createElement('div'); t.style.flex='1'; t.style.minWidth='0';
+        var b=document.createElement('b'); b.textContent=v.titolo; t.appendChild(b);
+        var sm=document.createElement('small'); sm.textContent=etichetta(v.tipo)+' · '+new Date(v.aggiornato).toLocaleDateString('it-IT')+(v.tag?' · '+v.tag:'')+(v.file?' · 📎 '+v.file.kb+' KB':''); t.appendChild(sm);
+        if(v.testo){ var pr=document.createElement('pre'); pr.textContent=v.testo; t.appendChild(pr); }
+        var a=document.createElement('div'); a.className='zbact'; t.appendChild(a); c.appendChild(t);
+        if(v.file){ var of=document.createElement('button'); of.type='button'; of.textContent='▶️ Apri il file'; of.onclick=function(){ apriFile(v,t,of); }; a.appendChild(of); }
+        if(v.testo){ var cp=document.createElement('button'); cp.type='button'; cp.textContent='Copia'; cp.onclick=function(){ (navigator.clipboard?navigator.clipboard.writeText(v.testo):Promise.reject()).then(function(){cp.textContent='Copiato!'},function(){cp.textContent='Seleziona a mano'}); }; a.appendChild(cp); }
+        var del=document.createElement('button'); del.type='button'; del.textContent='Cancella'; del.onclick=function(){ if(confirm('Cancellare "'+v.titolo+'" dall\'archivio? Non si può recuperare.')) call({azione:'arch_cancella',id:v.id}).then(cerca); }; a.appendChild(del);
+        l.appendChild(c); }); }); }
+  $('zbMioCerca').oninput=function(){ clearTimeout(timer); timer=setTimeout(cerca,450); };
+  $('zbMioBtn').onclick=function(){ var m=$('zbMio'); m.hidden=!m.hidden; if(!m.hidden){ ['zbStories','zbArch','zbFrame'].forEach(function(id){ if($(id)) $(id).hidden=true; }); cerca(); m.scrollIntoView({block:'start'}); } };
+  $('zbMioFile').onchange=function(e){ var f=e.target.files[0]; file=null; if(!f) return;
+    if(f.size>70*1024*1024){ $('zbMioMsg').textContent='⚠️ Il file è più di 70 MB: troppo grande per l\'archivio di ZA.IA.'; e.target.value=''; return; }
+    var r=new FileReader(); r.onload=function(){ file={tipo:f.type||'application/octet-stream',nome:f.name,base64:String(r.result).split(',')[1]};
+      if(/^video/.test(f.type)) $('zbMioTipo').value='video'; else if(/^audio/.test(f.type)) $('zbMioTipo').value='audio'; else if(/^image/.test(f.type)) $('zbMioTipo').value='foto';
+      if(!$('zbMioTit').value) $('zbMioTit').value=f.name.replace(/\.[^.]+$/,''); $('zbMioMsg').textContent='📎 File pronto.'; }; r.readAsDataURL(f); };
+  $('zbMioSalva').onclick=function(){ var go=$('zbMioSalva'), msg=$('zbMioMsg');
+    var body={azione:'arch_salva',tipo:$('zbMioTipo').value,titolo:$('zbMioTit').value,testo:$('zbMioTesto').value,tag:$('zbMioTag').value}; if(file) body.file=file;
+    if(!body.titolo.trim()&&!body.testo.trim()&&!file){ msg.textContent='⚠️ Scrivi almeno un titolo.'; return; }
+    go.disabled=true; msg.textContent=file?'Salvo il file… (i video ci mettono un po\')':'Salvo…';
+    call(body).then(function(j){ go.disabled=false; if(j.errore){ msg.textContent='⚠️ '+j.errore; return; }
+      msg.textContent='✅ Salvato: '+j.voce.titolo; file=null; $('zbMioFile').value=''; $('zbMioTit').value=''; $('zbMioTesto').value=''; $('zbMioTag').value=''; cerca(); }); };
+  /* tasto "Salva nell'archivio" sotto ogni risposta di ZA.IA */
+  window.zaiaArchivia=function(testo,btn){ var md={}; try{md=JSON.parse(localStorage.getItem('zaiaModo')||'{}')}catch(e){}
+    var tipo=/MINI FILM/i.test(testo)?'mini film':/storyboard/i.test(testo)?'storyboard':/Prompt per Flow/i.test(testo)?'scena':(md.modo==='film'?'mini film':md.modo||'nota');
+    var tit=(testo.split('\n').map(function(r){return r.replace(/[#*_`>]/g,'').trim()}).filter(Boolean)[0]||'Da ZA.IA').slice(0,80);
+    btn.disabled=true; btn.textContent='Salvo…';
+    call({azione:'arch_salva',tipo:tipo,titolo:tit,testo:testo}).then(function(j){ btn.textContent=j.errore?'⚠️ '+j.errore:'✅ Salvato nell\'archivio'; }); };
 })();
 </script>
 <!-- ===== Aggiornamento 6 dicembre: archivio di ZA.IA con foto e voce di ogni personaggio ===== -->
