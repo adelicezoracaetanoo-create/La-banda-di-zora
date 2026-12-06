@@ -2932,7 +2932,7 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
 <script>
 (function(){
   /* Impostazioni chiuse: si entra solo con la password di Adelice (resta aperta 30 giorni su quel telefono) */
-  var HASH='b34f512fccf77b0075d8918a0be6a9ae86c2e0a51156210f293e3b43b1c4ac0c', KEY='zAdmOk', DAYS=30;
+  var HASH='929eb16d3165b62a2a2f2a0561adf7fd97fa4861e4fa7df3a322c6e175963461', KEY='zAdmOk', DAYS=30;
   var box=document.getElementById('zlock'), form=document.getElementById('zlForm'), inp=document.getElementById('zlPass'), err=document.getElementById('zlErr');
   var admin=document.getElementById('sheet-admin');
   function ok(){ try{ var v=JSON.parse(localStorage.getItem(KEY)||'null'); return v&&v.h===HASH&&v.t>Date.now(); }catch(e){ return false; } }
