@@ -3668,6 +3668,11 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
     a.href = 'intent://' + repo + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://' + repo) + ';end';
     a.removeAttribute('target');
   });
+  /* Anche Google Play Console sempre nel browser Chrome, non nell'app */
+  document.querySelectorAll('#sheet-admin a.tool[href*="play.google.com/console"]').forEach(function(a){
+    a.href = 'intent://play.google.com/console#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://play.google.com/console') + ';end';
+    a.removeAttribute('target');
+  });
 })();
 </script>
 </body></html>
