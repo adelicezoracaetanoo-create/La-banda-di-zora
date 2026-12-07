@@ -2908,6 +2908,7 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
     ['📺','Cartoni','I cartoni della Banda',function(){ toFeed('.tvwrap'); },true],
     ['🎵','Musica','Le canzoni da ballare',function(){ tab('canzoni'); }],
     ['🧺','Il Cestello Magico','Il gioco della Banda',function(){ location.href='cestello.html'; },true],
+    ['🥣','Mangiando con Zora','Ricette e benessere per il tuo cane',function(){ location.href='mangiando-con-zora.html'; },true],
     ['🐾','La Banda','Zora e i suoi amici',function(){ toFeed('#stage'); },true],
     ['🌟','Gli ospiti','Chi passa a trovarci',function(){ var l=[].slice.call(document.querySelectorAll('#screen-feed .label')).filter(function(x){return /ospiti/i.test(x.textContent)})[0]; tab('feed'); setTimeout(function(){ if(l){ var y=l.getBoundingClientRect().top+scrollY-(top.offsetHeight+10); scrollTo({top:y,behavior:'smooth'}); } },60); },true],
     ['📖','Impariamo con Zora','Come comportarsi con i cani',function(){ var b=document.getElementById('learnOpen'); if(b) b.click(); },true],
