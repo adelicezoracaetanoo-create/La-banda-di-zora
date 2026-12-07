@@ -3699,4 +3699,21 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
   });
 })();
 </script>
+<!-- ===== 7 dicembre: il play e' la Z di ZA.IA (immagine di Adelice, solo senza il fondo blu), nell'apertura sull'erba sotto il collo di Zora, nell'entrata di Adelice sotto il vestito ===== -->
+<style>
+.zsplay,.portaBtn{padding:0!important;border:0!important;border-radius:0!important;background:none!important;overflow:visible!important;box-shadow:none!important;animation:zaiaglow 2.4s ease-in-out infinite!important}
+.zsplay{width:84px!important;height:100px!important;left:auto!important;right:14%!important;margin:0!important;bottom:calc(20% + env(safe-area-inset-bottom,0px))!important}
+.portaBtn{width:54px!important;height:64px!important;margin-left:-27px!important;bottom:calc(.6% + env(safe-area-inset-bottom,0px))!important}
+.zsplay img.zaiaplay,.portaBtn img.zaiaplay{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+@keyframes zaiaglow{0%,100%{filter:drop-shadow(0 0 4px rgba(255,201,51,.55))}50%{filter:drop-shadow(0 0 12px rgba(255,201,51,.95))}}
+.zsplay.go{opacity:0!important}
+</style>
+<script>
+(function(){
+  ['zsplay','portaEntra'].forEach(function(id){
+    var b=document.getElementById(id); if(!b) return;
+    b.innerHTML='<img class="zaiaplay" src="zaia-play-trasparente.png" alt="" draggable="false">';
+  });
+})();
+</script>
 </body></html>
