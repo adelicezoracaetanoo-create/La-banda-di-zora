@@ -3660,6 +3660,18 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
 </style>
 <script>
 (function(){
+  /* ZA.IA: "Personaggi: foto, carattere e voce" (Zora e i cani) per primo, in alto */
+  var ar = document.getElementById('zbArBtn'), chat = document.getElementById('zbChat');
+  if (ar && chat) {
+    var riga = document.createElement('div');
+    riga.className = 'zbquick';
+    riga.appendChild(ar);
+    chat.insertBefore(riga, chat.firstChild);
+    var arch = document.getElementById('zbArch');
+    if (arch) chat.insertBefore(arch, riga.nextSibling);
+  }
+})();
+(function(){
   /* Sul telefono Android il link GitHub apriva l'app GitHub senza il repository:
      lo apriamo nel browser Chrome, direttamente nel repository della Banda di Zora. */
   if (!/Android/i.test(navigator.userAgent)) return;
