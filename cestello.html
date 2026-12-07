@@ -57,8 +57,8 @@
   #pausa.hide{display:none}
   #pausa video{width:100%;height:100%;object-fit:contain}
   #pSkip{position:absolute;right:12px;bottom:12px;font-size:16px;padding:6px 18px;margin:0}
-  #zhome{position:fixed;left:8px;top:8px;z-index:4;font:800 13px/1 'Baloo 2','Trebuchet MS',sans-serif;padding:5px 9px;border-radius:999px;border:1px solid #f5c84c;color:#f5c84c;background:rgba(10,25,60,.85);text-decoration:none}
-  #mute{position:fixed;left:62px;top:8px;z-index:4;font-size:13px;line-height:1;padding:3px 7px;margin:0;border-width:1px;box-shadow:0 2px 0 #8a5a08}
+  #mute{position:fixed;left:8px;top:8px;z-index:4;font-size:13px;line-height:1;padding:3px 7px;margin:0;border-width:1px;box-shadow:0 2px 0 #8a5a08}
+  #zhome{position:fixed;left:44px;top:8px;z-index:4;font:800 13px/1 'Baloo 2','Trebuchet MS',sans-serif;padding:5px 9px;border-radius:999px;border:1px solid #f5c84c;color:#f5c84c;background:rgba(10,25,60,.85);text-decoration:none}
 </style>
 </head>
 <body>
@@ -89,7 +89,7 @@
     </div>
     <p>Tutto spuntato ✓ = livello dopo, più veloce. Al <b>livello 10</b> la magia del cestello!</p>
   </div>
-  <div class="foot"><div class="gold-line"></div><button id="go">▶ Play</button></div>
+  <div class="foot"><div class="gold-line"></div><button id="go">▶ Play</button><br><button id="prova" class="sec">🧪 Prova: livello 10, scoiattolo subito</button><br><button id="prova5" class="sec">🧪 Prova: pausa del livello 5</button></div>
 </div></div>
 
 <div id="pausa" class="hide"><video id="pv" src="video-pausa-livello5.mp4" playsinline preload="auto"></video><button id="pSkip">Salta ▶</button></div>
@@ -167,10 +167,10 @@ function beep(f, d=.09, type='sine', v=.15){
   }catch(e){}
 }
 const muteBtn=document.getElementById('mute');
-const SONGS=['canzone-tic.mp3','canzone-pioggia-salta.mp3','canzone-chi.mp3','canzone-festa-pioggia.mp3','canzone-kiss-me-once-more.mp3'];
-let songIdx=0; /* il gioco parte sempre con Tic tac tec, poi le altre in ordine casuale */
-const music=new Audio(SONGS[songIdx]); music.loop=false; let musErr=0; music.addEventListener('error',()=>{ if(++musErr>SONGS.length) return; music.dispatchEvent(new Event('ended')); }); music.addEventListener('playing',()=>{ musErr=0; }); music.volume=.35; music.preload='auto';
-music.addEventListener('ended',()=>{ { let n; const isTic=i=>/^canzone-tic/.test(SONGS[i]); let k=0; do{ n=Math.floor(Math.random()*SONGS.length); k++; }while(k<50 && SONGS.length>1 && (n===songIdx || (isTic(n)&&isTic(songIdx)))); songIdx=n; } music.src=SONGS[songIdx]; if(musicOn) playMusic(); });
+const SONGS=['musica-tic-tac-tec.mp3','musica-vampira.mp3','musica-kiss-kiss-kiss.mp3','musica-untitled.mp3'];
+let songIdx=Math.floor(Math.random()*SONGS.length);
+const music=new Audio(SONGS[songIdx]); music.loop=false; music.volume=.35; music.preload='auto';
+music.addEventListener('ended',()=>{ { let n; do{ n=Math.floor(Math.random()*SONGS.length); }while(n===songIdx && SONGS.length>1); songIdx=n; } music.src=SONGS[songIdx]; if(musicOn) playMusic(); });
 function playMusic(){ if(!muted){ const p=music.play(); if(p&&p.catch) p.catch(()=>{}); } }
 muteBtn.onclick=()=>{muted=!muted; muteBtn.textContent=muted?'🔇':'🔊'; if(muted) music.pause(); else playMusic();};
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) music.pause(); else if(musicOn) playMusic(); });
@@ -680,6 +680,8 @@ pv.addEventListener('error',chiudiPausa);
 document.getElementById('pSkip').onclick=chiudiPausa;
 
 document.getElementById('go').onclick=()=>{ document.getElementById('start').classList.add('hide'); beep(660); musicOn=true; playMusic(); startLevel(); };
+document.getElementById('prova').onclick=()=>{ PROVA=true; level=10; document.getElementById('start').classList.add('hide'); beep(660); musicOn=true; playMusic(); startLevel(); };
+document.getElementById('prova5').onclick=()=>{ PROVA=true; level=5; document.getElementById('start').classList.add('hide'); beep(660); musicOn=true; playMusic(); startLevel(); };
 resetLevel(); requestAnimationFrame(loop);
 // Anteprima del finale: aggiungi #finale all'indirizzo
 if(location.hash==='#finale'){ document.getElementById('start').classList.add('hide'); startFinale(); }
