@@ -3652,4 +3652,22 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
 <style>
 #sheet-admin .inner{zoom:1.15}
 </style>
+<!-- ===== 7 dicembre: Area di Adelice a schermo intero, ZA.IA sopra e strumenti sotto, GitHub apre il repository ===== -->
+<style>
+#sheet-admin{top:0;bottom:0;max-height:none;height:100dvh;border-radius:0;border-top:none;z-index:60;padding-top:env(safe-area-inset-top,0px)}
+#sheet-admin .inner{max-width:760px}
+#adminIn > div:first-child{order:99}
+</style>
+<script>
+(function(){
+  /* Sul telefono Android il link GitHub apriva l'app GitHub senza il repository:
+     lo apriamo nel browser Chrome, direttamente nel repository della Banda di Zora. */
+  if (!/Android/i.test(navigator.userAgent)) return;
+  var repo = 'github.com/adelicezoracaetanoo-create/La-banda-di-zora';
+  document.querySelectorAll('#sheet-admin a.tool[href*="github.com"]').forEach(function(a){
+    a.href = 'intent://' + repo + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://' + repo) + ';end';
+    a.removeAttribute('target');
+  });
+})();
+</script>
 </body></html>
