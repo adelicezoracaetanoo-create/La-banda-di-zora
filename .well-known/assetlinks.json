@@ -1,8 +1,26 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.labandadizora.app",
-        "sha256_cert_fingerprints": ["19:2B:C5:36:8A:B7:17:35:62:DB:9D:AD:19:ED:A1:D7:34:A8:C2:92:E2:30:26:14:7E:B2:D2:F5:25:91:54:D8"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.labandadizora",
+      "sha256_cert_fingerprints": [
+        "19:2B:C5:36:8A:B7:17:35:62:DB:9D:AD:19:ED:A1:D7:34:A8:C2:92:E2:30:26:14:7E:B2:D2:F5:25:91:54:D8"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.labandadizora.app",
+      "sha256_cert_fingerprints": [
+        "19:2B:C5:36:8A:B7:17:35:62:DB:9D:AD:19:ED:A1:D7:34:A8:C2:92:E2:30:26:14:7E:B2:D2:F5:25:91:54:D8"
+      ]
+    }
+  }
+]
