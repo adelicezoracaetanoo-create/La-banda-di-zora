@@ -682,6 +682,12 @@ body { color: var(--fg); }
             <button class="btn" type="button" id="zbSave">Collega ZA.IA</button>
           </div>
           <div id="zbChat" hidden>
+            <div class="zbtop"><button type="button" id="zbFull">⛶ Schermo intero</button></div>
+            <div class="zbstripwrap">
+              <div class="zbhint" style="color:#ffe27a;font-weight:700">🎞️ Le scene in fila</div>
+              <div class="zbstrip" id="zbStrip"><label class="zbsadd" title="Aggiungi foto">＋<input type="file" id="zbStripFile" accept="image/*" multiple hidden></label></div>
+              <div id="zbStripSel" hidden></div>
+            </div>
             <div class="zbhint" style="color:#ffe27a;font-weight:700;margin-bottom:4px">Cosa creiamo?</div>
             <div class="zbquick" id="zbModi">
               <button type="button" data-modo="cartone">🐾 Cartone (8 secondi)</button>
@@ -3182,7 +3188,9 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
 
 </body></html>
 <script>/* Indirizzo del cervello di ZA.IA (Cloudflare Worker). Finché è vuoto, la Casetta resta in prova e non invia niente. */
-window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
+window.ZAIA_CERVELLO = 'https://za-ia.adelice.workers.dev';
+/* 7 dicembre: il sottodominio e' diventato "adelice": se il telefono ha salvato l'indirizzo vecchio, lo correggo da solo (il codice resta quello) */
+try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url&&zc.url.indexOf('adelicezoracaetanoo.workers.dev')>-1){ zc.url=window.ZAIA_CERVELLO; localStorage.setItem('zaiaBrain',JSON.stringify(zc)); } }catch(e){}</script>
 <!-- ===== ZA.IA il cervello (4 dicembre): chat nell'Area di Adelice, risponde tramite il Worker di Cloudflare ===== -->
 <style>
 #zbrain{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;border:1.2px solid rgba(232,184,74,.85);background:linear-gradient(160deg,rgba(40,70,140,.55),rgba(22,41,90,.55))}
@@ -3220,7 +3228,7 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
     chat.push({ruolo:'zaia',testo:'ZA.IA sta disegnando il cartone… (ci vuole un po\')',err:true}); render(); chat.pop(); busy=true;
     fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify({azione:'cartone',immagine:{tipo:img.tipo,base64:img.base64},medaglietta:$('zbMedal').checked,soloAnimali:$('zbOnly').checked,nota:t})})
       .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
-      .then(function(j){ chat.push(j.errore?{ruolo:'zaia',testo:'⚠️ '+j.errore,err:true}:{ruolo:'zaia',testo:j.testo||'',pic:'data:'+j.immagine.tipo+';base64,'+j.immagine.base64}); })
+      .then(function(j){ chat.push(j.errore?{ruolo:'zaia',testo:'⚠️ '+j.errore,err:true}:{ruolo:'zaia',testo:j.testo||'',pic:'data:'+j.immagine.tipo+';base64,'+j.immagine.base64}); if(!j.errore&&window.zaiaStrip) zaiaStrip.add('data:'+j.immagine.tipo+';base64,'+j.immagine.base64,'Cartone'); })
       .catch(function(){ chat.push({ruolo:'zaia',testo:'⚠️ Non riesco a raggiungere il cervello. Controlla internet e l\'indirizzo del Worker.',err:true}); })
       .then(function(){ busy=false; img=null; $('zbImgWrap').hidden=true; save(); render(); });
   }
@@ -3273,8 +3281,9 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
   Array.prototype.forEach.call(document.querySelectorAll('#zbModi button'),function(b){ b.onclick=function(){ var m=b.getAttribute('data-modo'); setModo(modo===m?'':m, m==='film'?durata:''); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#zbDurate button[data-durata]'),function(b){ b.onclick=function(){ setModo('film',b.getAttribute('data-durata')); $('zbIn').focus(); }; });
   setModo(modo,durata);
-  $('zbFile').onchange=function(e){ var f=e.target.files[0]; e.target.value=''; if(!f) return; shrink(f).then(function(x){ img=x; $('zbImg').src=x.url; $('zbImgWrap').hidden=false; }); };
+  $('zbFile').onchange=function(e){ var f=e.target.files[0]; e.target.value=''; if(!f) return; shrink(f).then(function(x){ img=x; $('zbImg').src=x.url; $('zbImgWrap').hidden=false; if(window.zaiaStrip) zaiaStrip.add(x.url,'Foto'); }); };
   $('zbImgX').onclick=function(){ img=null; $('zbImgWrap').hidden=true; };
+  window.zaiaUsaImmagine=function(x){ img=x; $('zbImg').src=x.url; $('zbImgWrap').hidden=false; };
   $('zbToon').onclick=function(){ setToon(!toon); if(toon&&!img) $('zbFile').click(); };
   Array.prototype.forEach.call(document.querySelectorAll('.zbquick button[data-q]'),function(b){ b.onclick=function(){ setToon(false); $('zbIn').value=b.getAttribute('data-q'); $('zbIn').focus(); if(b.getAttribute('data-img')) $('zbFile').click(); }; });
   if(!cfg && window.ZAIA_CERVELLO) $('zbUrl').value=window.ZAIA_CERVELLO;
@@ -3390,7 +3399,8 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
       c.getContext('2d').drawImage(im,0,0,c.width,c.height); var u=c.toDataURL('image/jpeg',.85); ok({url:u,tipo:'image/jpeg',base64:u.split(',')[1]}); };
       im.onerror=ko; im.src=r.result; }; r.onerror=ko; r.readAsDataURL(file); }); }
   $('zbFrBtn').onclick=function(){ var f=$('zbFrame'); f.hidden=!f.hidden; if(!f.hidden){ $('zbStories').hidden=true; f.scrollIntoView({block:'start'}); } };
-  $('zbFr1').onchange=function(e){ var f=e.target.files[0]; if(!f) return; shrink(f).then(function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; }); };
+  $('zbFr1').onchange=function(e){ var f=e.target.files[0]; if(!f) return; shrink(f).then(function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; if(window.zaiaStrip) zaiaStrip.add(x.url,'Fotogramma'); }); };
+  window.zaiaUltimoFotogramma=function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; var f=$('zbFrame'); f.hidden=false; $('zbStories').hidden=true; f.scrollIntoView({block:'start'}); };
   $('zbFr2').onchange=function(e){ var fs=Array.prototype.slice.call(e.target.files,0,3); if(!fs.length) return;
     Promise.all(fs.map(shrink)).then(function(xs){ nuove=xs; var r=$('zbFr2p'); r.innerHTML=''; xs.forEach(function(x){ var i=document.createElement('img'); i.src=x.url; i.alt='Foto nuova'; r.appendChild(i); }); }); };
   $('zbFrGo').onclick=function(){
@@ -3404,7 +3414,7 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
       .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
       .then(function(j){ out.innerHTML='';
         if(j.errore){ out.textContent='⚠️ '+j.errore; return; }
-        var u='data:'+j.immagine.tipo+';base64,'+j.immagine.base64;
+        var u='data:'+j.immagine.tipo+';base64,'+j.immagine.base64; if(window.zaiaStrip) zaiaStrip.add(u,'Fotogramma');
         var t=document.createElement('div'); t.textContent='Ecco il fotogramma. Salvalo e in Flow mettilo come fotogramma iniziale (Frames to Video), poi incolla il prompt della scena.'; out.appendChild(t);
         var i=document.createElement('img'); i.src=u; i.alt='Fotogramma per continuare la scena'; out.appendChild(i);
         var a=document.createElement('a'); a.href=u; a.download='zaia-fotogramma-'+Date.now()+'.png'; a.textContent='Salva immagine'; out.appendChild(a);
@@ -3788,6 +3798,82 @@ body.zreading #back{opacity:0!important}
     var ph=row.querySelector('.xslot'); if(ph) ph.remove();
     d.foto.slice().reverse().forEach(function(f){ var i=document.createElement('img'); i.className='wimg'; i.src='guardaroba/'+(f.file||f); i.alt=f.titolo||'Vestito di Adelice'; i.loading='lazy'; i.setAttribute('data-zoom','1'); i.setAttribute('data-fixed','1'); row.insertBefore(i,row.firstChild); });
   });
+})();
+</script>
+<!-- ===== 7 dicembre: ZA.IA grande e comoda (scritte grandi, schermo intero) + "Le scene in fila" in alto come in Flow ===== -->
+<style>
+#zbrain{font-size:18px}
+#zbrain input,#zbrain textarea,#zbrain select{font-size:18px!important;line-height:1.5}
+#zbrain textarea{min-height:120px}
+#zbIn{min-height:130px!important}
+.zbm{font-size:18px!important;line-height:1.55!important}
+#zbLog{max-height:70vh!important}
+.zbhint{font-size:16px!important}
+.zbquick button,.zbfoot button{font-size:16px!important;padding:9px 14px!important}
+#zbSend{min-height:54px;font-size:18px}
+.zbtop{display:flex;justify-content:flex-end}
+.zbtop button{border:1px solid rgba(232,184,74,.7);background:rgba(80,115,195,.45);color:#ffe27a;border-radius:999px;padding:9px 16px;font:600 16px var(--f-body,inherit)}
+#zbrain.zbfull{position:fixed;inset:0;z-index:80;border-radius:0;border:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));background:linear-gradient(160deg,#1d3a78,#16295a)}
+#zbrain.zbfull #zbLog{max-height:none!important}
+.zbstripwrap{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:rgba(10,20,50,.55);border:1px solid rgba(232,184,74,.35)}
+.zbstrip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x proximity}
+.zbsitem{position:relative;flex:none;width:96px;scroll-snap-align:start;border:0;padding:0;background:none;cursor:pointer}
+.zbsitem img{display:block;width:96px;height:96px;object-fit:cover;border-radius:12px;border:1.5px solid rgba(232,184,74,.6)}
+.zbsitem.on img{border-color:#ffe27a;box-shadow:0 0 0 2px #ffe27a}
+.zbsitem b{position:absolute;top:4px;left:4px;min-width:22px;height:22px;border-radius:11px;background:#ffc933;color:#2a1f00;font:700 13px/22px var(--f-body,inherit);text-align:center}
+.zbsitem small{display:block;margin-top:3px;font-size:12px;color:#e3c574;text-align:center}
+.zbsadd{flex:none;width:96px;height:96px;border-radius:12px;border:1.5px dashed rgba(232,184,74,.7);display:grid;place-items:center;font-size:34px;color:#ffe27a;cursor:pointer}
+#zbStripSel{display:flex;flex-direction:column;gap:8px}#zbStripSel[hidden]{display:none}
+#zbStripSel img{width:100%;border-radius:14px}
+#zbStripSel .zbact{display:flex;flex-wrap:wrap;gap:6px}
+#zbStripSel .zbact button,#zbStripSel .zbact a{border:1px solid rgba(232,184,74,.7);background:rgba(80,115,195,.45);color:#ffe27a;border-radius:999px;padding:9px 14px;font:600 15px var(--f-body,inherit);text-decoration:none;cursor:pointer}
+</style>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)}; if(!$('zbStrip')) return;
+  /* schermo intero per ZA.IA */
+  var full=$('zbFull'), zb=$('zbrain');
+  full.onclick=function(){ var on=!zb.classList.contains('zbfull'); zb.classList.toggle('zbfull',on); full.textContent=on?'✕ Chiudi schermo intero':'⛶ Schermo intero'; document.documentElement.style.overflow=on?'hidden':''; if(on) zb.scrollTop=0; };
+  /* la striscia: tutte le foto, i cartoni e i fotogrammi in fila, numerati, salvati su questo telefono */
+  var DB='zaia-scene', items=[], sel=null;
+  function db(){ return new Promise(function(ok,ko){ var r=indexedDB.open(DB,1); r.onupgradeneeded=function(){ r.result.createObjectStore('s',{keyPath:'id'}); }; r.onsuccess=function(){ ok(r.result); }; r.onerror=ko; }); }
+  function tx(m,f){ return db().then(function(d){ return new Promise(function(ok,ko){ var t=d.transaction('s',m), st=t.objectStore('s'), res=f(st); t.oncomplete=function(){ ok(res&&res.result); }; t.onerror=ko; }); }); }
+  function load(){ return tx('readonly',function(st){ return st.getAll(); }).then(function(a){ items=(a||[]).sort(function(x,y){return x.t-y.t}); draw(); }).catch(function(){ draw(); }); }
+  function draw(){
+    var S=$('zbStrip'), add=S.querySelector('.zbsadd'); [].slice.call(S.querySelectorAll('.zbsitem')).forEach(function(n){ n.remove(); });
+    items.forEach(function(it,i){ var b=document.createElement('button'); b.type='button'; b.className='zbsitem'+(sel===it.id?' on':'');
+      var im=document.createElement('img'); im.src=it.url; im.alt='Scena '+(i+1); b.appendChild(im);
+      var n=document.createElement('b'); n.textContent=i+1; b.appendChild(n);
+      var sm=document.createElement('small'); sm.textContent=it.tipo||''; b.appendChild(sm);
+      b.onclick=function(){ pick(it.id); }; S.insertBefore(b,add); });
+    S.scrollLeft=S.scrollWidth;
+  }
+  function x64(it){ return {url:it.url,tipo:(it.url.match(/^data:([^;]+)/)||[,'image/jpeg'])[1],base64:it.url.split(',')[1]}; }
+  function pick(id){
+    var box=$('zbStripSel'); if(sel===id){ sel=null; box.hidden=true; draw(); return; }
+    sel=id; var it=items.filter(function(x){return x.id===id})[0], i=items.indexOf(it); draw(); box.innerHTML=''; box.hidden=false;
+    var t=document.createElement('div'); t.className='zbhint'; t.style.cssText='color:#ffe27a;font-weight:700'; t.textContent='Scena '+(i+1)+(it.tipo?' · '+it.tipo:''); box.appendChild(t);
+    var im=document.createElement('img'); im.src=it.url; im.alt='Scena '+(i+1); im.setAttribute('data-zoom','1'); box.appendChild(im);
+    var a=document.createElement('div'); a.className='zbact'; box.appendChild(a);
+    function btn(txt,f){ var b=document.createElement('button'); b.type='button'; b.textContent=txt; b.onclick=f; a.appendChild(b); }
+    btn('✏️ Modifica',function(){ if(window.zaiaUsaImmagine) zaiaUsaImmagine(x64(it)); var tin=$('zbIn'); tin.value='Modifica questa scena (allegata), tenendo identici i personaggi: '; tin.focus(); tin.scrollIntoView({block:'center'}); });
+    btn('» Estendi',function(){ if(window.zaiaUsaImmagine) zaiaUsaImmagine(x64(it)); var tin=$('zbIn'); tin.value='Continua la scena: scrivi la scena successiva da 8 secondi che parte esattamente da questo fotogramma (allegato). Come continua: '; tin.focus(); tin.scrollIntoView({block:'center'}); });
+    btn('🎬 Metti un personaggio nuovo',function(){ if(window.zaiaUltimoFotogramma) zaiaUltimoFotogramma(x64(it)); });
+    btn('🔍 Controlla',function(){ if(window.zaiaUsaImmagine) zaiaUsaImmagine(x64(it)); $('zbIn').value='Controlla questo fotogramma: Zora e gli altri cani sono giusti?'; $('zbSend').click(); });
+    var dl=document.createElement('a'); dl.href=it.url; dl.download='zaia-scena-'+(i+1)+'.png'; dl.textContent='💾 Salva'; a.appendChild(dl);
+    if(i>0) btn('◀ Sposta prima',function(){ swap(i,i-1); });
+    if(i<items.length-1) btn('Sposta dopo ▶',function(){ swap(i,i+1); });
+    btn('🗑️ Togli',function(){ if(!confirm('Togliere la scena '+(i+1)+' dalla striscia?')) return; tx('readwrite',function(st){ st.delete(it.id); }).then(function(){ sel=null; box.hidden=true; load(); }); });
+  }
+  function swap(a,b){ var ta=items[a].t; items[a].t=items[b].t; items[b].t=ta; var A=items[a],B=items[b];
+    tx('readwrite',function(st){ st.put(A); st.put(B); }).then(function(){ var id=sel; sel=null; load().then(function(){ pick(id); }); }); }
+  window.zaiaStrip={ add:function(url,tipo){ if(!url) return; if(items.some(function(x){return x.url===url})) return;
+    var it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),url:url,tipo:tipo||''};
+    items.push(it); draw(); tx('readwrite',function(st){ st.put(it); }).catch(function(){}); } };
+  $('zbStripFile').onchange=function(e){ [].slice.call(e.target.files).forEach(function(f,k){ var r=new FileReader(); r.onload=function(){ var im=new Image(); im.onload=function(){
+      var s=Math.min(1,1280/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height); setTimeout(function(){ zaiaStrip.add(c.toDataURL('image/jpeg',.85),'Foto'); },k*5); }; im.src=r.result; }; r.readAsDataURL(f); }); e.target.value=''; };
+  load();
 })();
 </script>
 </body></html>
