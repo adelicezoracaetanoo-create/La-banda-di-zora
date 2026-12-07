@@ -642,11 +642,10 @@ body { color: var(--fg); }
 <section class="sheet" id="sheet-admin" role="dialog" aria-modal="true" aria-labelledby="adminTitle" hidden>
   <div class="inner">
     <div class="sheet-head"><h2 id="adminTitle">Area di Adelice</h2><button class="btn ghost" type="button" data-close>Chiudi</button></div>
-    <div class="warnbox">Accesso simulato. In questa anteprima chiunque può aprirlo. Nell'app vera entra solo il tuo account Google, con Firebase.</div>
-    <div id="adminOut">
+    <div id="adminOut" hidden>
       <button class="btn" type="button" id="fakeLogin">Accedi con Google</button>
     </div>
-    <div id="adminIn" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div id="adminIn" style="display:flex;flex-direction:column;gap:14px">
       <div>
         <div class="label">I tuoi strumenti</div>
         <div class="toolgrp">Creare</div>
@@ -2570,7 +2569,7 @@ body { color: var(--fg); }
   });
   function renderSp() {
     var box = $('#sponsorList'); box.innerHTML = '';
-    if (!S.sp.length) { box.appendChild(el('div', 'xslot', 'Qui comparirà lo sponsor scelto da Adelice')); }
+    if (!S.sp.length) { box.appendChild(el('div', 'xslot', 'Pubblicità')); }
     S.sp.forEach(function (s) {
       var b = el('button', 'sp'); b.type = 'button';
       var i = imgOf(s.img); if (i) b.appendChild(i);
