@@ -3660,16 +3660,28 @@ window.ZAIA_CERVELLO = 'https://za-ia.adelicezoracaetanoo.workers.dev';</script>
 </style>
 <script>
 (function(){
-  /* ZA.IA: "Personaggi: foto, carattere e voce" (Zora e i cani) per primo, in alto */
-  var ar = document.getElementById('zbArBtn'), chat = document.getElementById('zbChat');
-  if (ar && chat) {
-    var riga = document.createElement('div');
-    riga.className = 'zbquick';
-    riga.appendChild(ar);
-    chat.insertBefore(riga, chat.firstChild);
-    var arch = document.getElementById('zbArch');
-    if (arch) chat.insertBefore(arch, riga.nextSibling);
-  }
+  /* ZA.IA in ordine: 1. dove scrivi  2. foto  3. storie  4. personaggi  5. archivio */
+  var chat = document.getElementById('zbChat');
+  if (!chat) return;
+  var g = function (id) { return document.getElementById(id); };
+  var q = function (s) { return chat.querySelector(s); };
+  var titolo = function (t) { var d = document.createElement('div'); d.className = 'zbhint'; d.style.cssText = 'color:#ffe27a;font-weight:700;margin:8px 0 4px'; d.textContent = t; return d; };
+  var riga = function (els) { var d = document.createElement('div'); d.className = 'zbquick'; els.forEach(function (e) { if (e) d.appendChild(e); }); return d; };
+  var cosa = q('.zbhint[style*="ffe27a"]');               /* "Cosa creiamo?" */
+  var modi = g('zbModi'), durate = g('zbDurate');
+  var bottoni = modi && modi.parentNode === chat ? chat.querySelector('#zbDurate ~ .zbquick') : null;
+  var foto = riga([g('zbToon'), g('zbFrBtn'), q('[data-q^="Continua la scena con questa foto"]'), q('[data-q^="Controlla questo fotogramma"]')]);
+  var pers = riga([g('zbArBtn')]);
+  var mio = riga([g('zbMioBtn')]);
+  var ordine = [
+    g('zbLog'), g('zbToonOpt'), g('zbImgWrap'), q('.zbrow'), q('.zbfoot'),
+    titolo('📷 Foto'), foto, g('zbFrame'),
+    g('zaia-video-box') ? g('zaia-video-box').parentNode : null,   /* Casella video Flow subito sotto le foto */
+    titolo('✍️ Storie'), cosa, modi, durate, bottoni, g('zbStories'),
+    titolo('📚 Personaggi'), pers, g('zbArch'),
+    titolo('🗄️ Archivio'), mio, g('zbMio')
+  ];
+  ordine.forEach(function (el) { if (el) chat.appendChild(el); });
 })();
 (function(){
   /* Sul telefono Android il link GitHub apriva l'app GitHub senza il repository:
