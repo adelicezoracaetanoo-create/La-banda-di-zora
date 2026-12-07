@@ -482,6 +482,14 @@ body { color: var(--fg); }
         <p class="xtext" style="font-weight:700;color:var(--gold-hi)">Dove tutto &egrave; cominciato</p>
         <p id="firstText" class="xtext dim"></p>
       </div>
+      <div id="ricordiBox" hidden>
+        <div class="label" style="margin-top:14px">I nostri ricordi</div>
+        <div class="zric-foto" id="ricordiFoto"></div>
+        <div id="ricordiVidWrap" hidden>
+          <div class="label" style="margin-top:14px">I video dei ricordi</div>
+          <div class="zric-vid" id="ricordiVid"></div>
+        </div>
+      </div>
     </div>
     <button class="btn" type="button" id="learnOpen">Impariamo con Zora</button>
     <div>
@@ -2503,8 +2511,8 @@ body { color: var(--fg); }
 
   /* ===== guardaroba ===== */
   function renderWard() {
-    var row = $('#wardrobeRow'); row.innerHTML = '';
-    if (!S.ward.length) row.appendChild(el('div', 'xslot', 'Qui andranno i vestiti di Adelice'));
+    var row = $('#wardrobeRow'); $$('#wardrobeRow > :not([data-fixed])').forEach(function (n) { n.remove(); });
+    if (!S.ward.length && !row.querySelector('[data-fixed]')) row.appendChild(el('div', 'xslot', 'Qui andranno i vestiti di Adelice'));
     S.ward.forEach(function (w) { var i = el('img', 'wimg'); i.src = mk(w.blob); i.alt = 'Vestito di Adelice'; row.appendChild(i); });
     rowList($('#admWardList'), S.ward, function (w) { return w.name; }, function (w) { return imgOf(w.blob); },
       function (w) { S.ward.splice(S.ward.indexOf(w), 1); save('ward'); renderWard(); });
@@ -3751,6 +3759,34 @@ body.zreading #back{opacity:0!important}
       document.documentElement.style.overflow=any?'hidden':'';
       if(!sh.hidden) sh.scrollTop=0;
     }).observe(sh,{attributes:true,attributeFilter:['hidden']});
+  });
+})();
+</script>
+<!-- ===== 7 dicembre: "I nostri ricordi" sotto "Dove tutto e' cominciato" (foto vecchie + casellina dei video) e guardaroba di Adelice con foto fisse per tutti.
+     Le foto e i video stanno nel deposito: ricordi/ e guardaroba/, elencati in ricordi/ricordi.json e guardaroba/guardaroba.json ===== -->
+<style>
+.zric-foto{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.zric-foto img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid var(--gold-hi);background:var(--surface-2)}
+.zric-vid{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.zric-vid video{flex:none;width:220px;aspect-ratio:16/9;border-radius:14px;background:#000;border:1px solid var(--gold-hi)}
+</style>
+<script>
+(function(){
+  function get(u){ return fetch(u,{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
+  get('ricordi/ricordi.json').then(function(d){
+    if(!d) return; var foto=d.foto||[], video=d.video||[];
+    var box=document.getElementById('ricordiBox'), F=document.getElementById('ricordiFoto'), V=document.getElementById('ricordiVid');
+    foto.forEach(function(f){ var i=document.createElement('img'); i.src='ricordi/'+(f.file||f); i.alt=f.titolo||'Ricordo della Banda'; i.loading='lazy'; i.setAttribute('data-zoom','1'); F.appendChild(i); });
+    video.forEach(function(v){ var e=document.createElement('video'); e.src='ricordi/'+(v.file||v); e.controls=true; e.playsInline=true; e.preload='metadata';
+      e.setAttribute('controlslist','nodownload noplaybackrate'); e.setAttribute('disablepictureinpicture',''); e.oncontextmenu=function(){return false}; V.appendChild(e); });
+    if(foto.length||video.length) box.hidden=false;
+    if(video.length) document.getElementById('ricordiVidWrap').hidden=false;
+    if(!foto.length) F.hidden=true;
+  });
+  get('guardaroba/guardaroba.json').then(function(d){
+    if(!d||!(d.foto||[]).length) return; var row=document.getElementById('wardrobeRow'); if(!row) return;
+    var ph=row.querySelector('.xslot'); if(ph) ph.remove();
+    d.foto.slice().reverse().forEach(function(f){ var i=document.createElement('img'); i.className='wimg'; i.src='guardaroba/'+(f.file||f); i.alt=f.titolo||'Vestito di Adelice'; i.loading='lazy'; i.setAttribute('data-zoom','1'); i.setAttribute('data-fixed','1'); row.insertBefore(i,row.firstChild); });
   });
 })();
 </script>
