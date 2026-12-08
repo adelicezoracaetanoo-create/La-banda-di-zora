@@ -3669,19 +3669,21 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
 #openAdmin .zhold{position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;opacity:0;background:conic-gradient(#ffd54a var(--p,0%),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
 #openAdmin.zholding .zhold{opacity:1}
 #openAdmin svg{transition:transform .25s ease,filter .25s}
-#openAdmin.zholding svg{transform:rotate(240deg) scale(1.15);transition:transform 3s linear,filter 3s;filter:drop-shadow(0 0 10px rgba(255,214,74,.95))}
+#openAdmin.zholding svg{transform:rotate(240deg) scale(1.15);transition:transform 5s linear,filter 5s;filter:drop-shadow(0 0 10px rgba(255,214,74,.95))}
 </style>
 <script>
 (function(){
   /* ogni volta che si apre l'app, le Impostazioni chiedono di nuovo la password */
   try{ localStorage.removeItem('zAdmOk'); }catch(_){}
   var b=document.getElementById('openAdmin'); if(!b) return;
-  var HOLD=3000, t0=0, raf=0, tmr=0, allow=false;
+  var HOLD=5000, t0=0, raf=0, tmr=0, allow=false;
   var ring=document.createElement('span'); ring.className='zhold'; ring.setAttribute('aria-hidden','true'); b.appendChild(ring);
   /* un tocco normale non apre niente */
   addEventListener('click',function(e){
     var x=e.target.closest&&e.target.closest('#openAdmin'); if(!x) return;
-    if(allow){ allow=false; return; }
+    /* se la password e' gia' stata messa (o e' il tocco dopo la password), si entra */
+    var gia=false; try{ var v=JSON.parse(localStorage.getItem('zAdmOk')||'null'); gia=!!(v&&v.t>Date.now()); }catch(_){}
+    if(allow||gia){ allow=false; return; }
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
   },true);
   function tick(){ var p=Math.min((Date.now()-t0)/HOLD,1); b.style.setProperty('--p',(p*100).toFixed(1)+'%'); if(p<1) raf=requestAnimationFrame(tick); }
