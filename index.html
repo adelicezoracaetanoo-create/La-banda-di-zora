@@ -746,24 +746,26 @@ body { color: var(--fg); }
             <div id="zbFrame" hidden>
               <p class="zbhint">Per continuare in Flow con un personaggio nuovo: ZA.IA prende l'ultimo fotogramma e ci mette dentro chi arriva dalla foto nuova. Poi in Flow usi l'immagine come <b>fotogramma iniziale</b> (Frames to Video).</p>
               <label class="zbchk" style="flex-direction:column;align-items:flex-start">1. Ultimo fotogramma della scena <input type="file" id="zbFr1" accept="image/*"></label>
-              <img id="zbFr1p" class="zbfrp" alt="Ultimo fotogramma" hidden>
+              <img id="zbFr1p" class="zbfrp" alt="Ultimo fotogramma" hidden><button type="button" id="zbFr1x" class="zbx" hidden>✕ Togli questa foto</button>
               <label class="zbchk" style="flex-direction:column;align-items:flex-start">2. Foto nuova (anche 2 o 3: chi entra in scena) <input type="file" id="zbFr2" accept="image/*" multiple></label>
-              <div id="zbFr2p" class="zbfrrow"></div>
+              <div id="zbFr2p" class="zbfrrow"></div><button type="button" id="zbFr2x" class="zbx" hidden>✕ Togli le foto nuove</button>
               <textarea id="zbFrNote" rows="2" placeholder="Cosa succede? Es.: entra Lola correndo da destra e si siede vicino a Zora"></textarea>
               <button class="btn" type="button" id="zbFrGo">🎬 Crea il fotogramma</button>
-              <div id="zbFrOut" class="zbhint" aria-live="polite"></div>
+              <div id="zbFrOut" class="zbhint" aria-live="polite"></div><button type="button" id="zbFrNew" class="zbx zbnew">🆕 Nuova scena: ricomincia da capo</button>
             </div>
             
             <div id="zbLog" aria-live="polite"></div>
             <div id="zbToonOpt" hidden><label class="zbchk"><input type="checkbox" id="zbMedal"> con la medaglietta Z della Banda</label><label class="zbchk"><input type="checkbox" id="zbOnly"> solo gli animali (togli le persone)</label><span class="zbhint" style="color:#fff4c2;font-weight:700">Regola per gli utenti: solo animali, mai persone né bambini. Tu invece puoi trasformare qualsiasi foto.</span><span class="zbhint">Allega la foto e premi Invia. Puoi scrivere una richiesta (per esempio: "sullo sfondo un prato in primavera").</span></div>
-            <div id="zbImgWrap" hidden><img id="zbImg" alt="Immagine allegata"><button type="button" id="zbImgX" aria-label="Togli immagine">✕</button></div>
-            <div class="zbrow">
-              <label class="zbclip" for="zbFile" aria-label="Allega immagine">📎</label>
-              <input id="zbFile" type="file" accept="image/*" hidden>
-              <textarea id="zbIn" rows="2" placeholder="Scrivi a ZA.IA…"></textarea>
-              <button class="btn" type="button" id="zbSend">Invia</button>
+            <div class="zbcomp">
+              <div id="zbImgWrap" hidden><img id="zbImg" alt="Immagine allegata"><button type="button" id="zbImgX" aria-label="Togli immagine">✕</button></div>
+              <textarea id="zbIn" rows="3" placeholder="Scrivi a ZA.IA…"></textarea>
+              <div class="zbrow">
+                <label class="zbclip" for="zbFile" aria-label="Allega foto">📎</label>
+                <input id="zbFile" type="file" accept="image/*" hidden>
+                <button class="btn" type="button" id="zbSend">Invia</button>
+              </div>
             </div>
-            <div class="zbfoot"><button type="button" id="zbNew">Nuova chat</button><button type="button" id="zbOff">Scollega</button></div>
+            <div class="zbfoot"><button type="button" id="zbNew">🆕 Nuova scena</button><button type="button" id="zbKey">🔑 Cambia codice</button><button type="button" id="zbOff">Scollega</button></div>
           </div>
         </div>
       </div>
@@ -3202,7 +3204,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
 .zbm.io{align-self:flex-end;max-width:85%;background:rgba(232,184,74,.22);color:#fff4c2}
 .zbm.zaia{align-self:flex-start;max-width:95%;background:rgba(10,20,50,.7);color:#fff;border:1px solid rgba(232,184,74,.35)}
 .zbm.err{color:#ffb4b4}.zbm .zbcopy{display:block;margin-top:8px;border:1px solid rgba(232,184,74,.7);background:none;color:#ffe27a;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
-.zbrow{display:flex;gap:6px;align-items:flex-end}.zbrow textarea{flex:1;resize:none}.zbclip{font-size:24px;cursor:pointer;padding:6px}
+.zbcomp{border:1px solid rgba(232,184,74,.75);border-radius:22px;background:rgba(15,31,61,.9);padding:10px 12px 8px;display:flex;flex-direction:column;gap:6px}.zbcomp #zbIn{width:100%;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;outline:none;resize:none;padding:4px 2px;min-height:90px!important}.zbcomp .zbrow{display:flex;align-items:center;justify-content:space-between;gap:8px}.zbcomp #zbSend{min-height:44px!important;padding:8px 22px;font-size:17px;border-radius:999px;width:auto}.zbcomp #zbImgWrap{align-self:flex-start;margin:6px 0 2px}.zbx{border:1px solid rgba(232,184,74,.7);background:rgba(192,57,43,.35);color:#ffe27a;border-radius:999px;padding:8px 14px;font:600 15px var(--f-body,inherit);cursor:pointer;margin:6px 0;display:block}.zbx.zbnew{background:rgba(80,115,195,.45);margin-top:12px}.zbfoot{flex-wrap:wrap;gap:6px}#zbImgX{width:38px!important;height:38px!important;font-size:18px;top:-12px!important;right:-12px!important}.zbm .zbkey{display:block;margin-top:8px}.zbrow textarea{flex:1;resize:none}.zbclip{font-size:24px;cursor:pointer;padding:6px}
 #zbImgWrap{position:relative;align-self:flex-start}#zbImg{max-width:120px;max-height:120px;border-radius:12px;display:block}#zbImgX{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:#c0392b;color:#fff;cursor:pointer}
 #photoField{display:flex;flex-direction:column;gap:6px}.photoRule{margin:0;font-size:14px;color:#fff4c2}#dogPhotoPrev{display:flex;gap:10px;align-items:center}#dogPhotoPrev[hidden]{display:none}#dogPhotoImg{max-width:120px;max-height:120px;border-radius:12px}#dogPhotoX{border:1px solid rgba(232,184,74,.7);background:none;color:#ffe27a;border-radius:999px;padding:6px 12px}
 #zbStories{display:flex;flex-direction:column;gap:10px}#zbStories[hidden]{display:none}.zbst{padding:10px 12px;border-radius:16px;background:rgba(10,20,50,.7);border:1px solid rgba(232,184,74,.35);color:#fff}.zbst.scelta{border-color:#ffe27a;box-shadow:0 0 0 1px #ffe27a}.zbst b{color:#ffe27a}.zbst small{display:block;color:#e3c574;margin:2px 0 6px}.zbst p{margin:0 0 6px;white-space:pre-wrap}.zbst img{max-width:100%;border-radius:12px;display:block;margin:6px 0}.zbst .zbact{display:flex;flex-wrap:wrap;gap:6px}.zbst .zbact button{border:1px solid rgba(232,184,74,.7);background:rgba(80,115,195,.45);color:#ffe27a;border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer}
@@ -3235,8 +3237,10 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   function show(){ $('zbSetup').hidden=!!cfg; $('zbChat').hidden=!cfg; render(); }
   function bubble(m){
     var d=document.createElement('div'); d.className='zbm '+(m.ruolo==='io'?'io':'zaia')+(m.err?' err':''); d.textContent=m.testo;
+    if(m.err&&/Codice sbagliato/i.test(m.testo)){ var kb=document.createElement('button'); kb.type='button'; kb.className='zbcopy zbkey'; kb.textContent='🔑 Rimetti il codice giusto'; kb.onclick=function(){ if(window.zaiaCambiaCodice) zaiaCambiaCodice(); }; d.appendChild(kb); }
     if(m.pic){ var pi=document.createElement('img'); pi.className='zbpic'; pi.alt='Cartone creato da ZA.IA'; pi.src=m.pic; d.appendChild(pi);
-      var sv=document.createElement('a'); sv.className='zbsave'; sv.href=m.pic; sv.download='zaia-cartone-'+Date.now()+'.png'; sv.textContent='Salva immagine'; d.appendChild(sv); return d; }
+      var sv=document.createElement('a'); sv.className='zbsave'; sv.href=m.pic; sv.download='zaia-cartone-'+Date.now()+'.png'; sv.textContent='Salva immagine'; d.appendChild(sv);
+      var cn=document.createElement('button'); cn.type='button'; cn.className='zbcopy'; cn.textContent='➕ Continua la scena con un\'altra foto'; cn.onclick=function(){ if(window.zaiaUltimoFotogramma) zaiaUltimoFotogramma({url:m.pic,tipo:(m.pic.match(/^data:([^;]+)/)||[,'image/png'])[1],base64:m.pic.split(',')[1]}); }; d.appendChild(cn); return d; }
     if(m.ruolo==='zaia'&&!m.err){ var b=document.createElement('button'); b.type='button'; b.className='zbcopy'; b.textContent='Copia';
       b.onclick=function(){ var t=m.testo; var x=t.match(/Prompt per Flow[^\n]*\n([\s\S]+)/i); var c=x?x[1].trim():t;
         (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(function(){b.textContent='Copiato!'},function(){b.textContent='Seleziona a mano'}); };
@@ -3267,8 +3271,10 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   }
   $('zbSave').onclick=function(){ var u=$('zbUrl').value.trim(), c=$('zbCode').value; if(!/^https:\/\//.test(u)||!c){ alert('Servono l\'indirizzo (https://…) e il codice.'); return; }
     cfg={url:u,code:c}; try{localStorage.setItem(K,JSON.stringify(cfg))}catch(e){} show(); };
+  function cambiaCodice(){ var u=(cfg&&cfg.url)||window.ZAIA_CERVELLO||''; cfg=null; try{localStorage.removeItem(K)}catch(e){} show(); $('zbUrl').value=u; $('zbCode').value=''; $('zbCode').focus(); }
+  $('zbKey').onclick=cambiaCodice; window.zaiaCambiaCodice=cambiaCodice;
   $('zbOff').onclick=function(){ if(!confirm('Scollegare ZA.IA da questo telefono?')) return; cfg=null; try{localStorage.removeItem(K)}catch(e){} show(); };
-  $('zbNew').onclick=function(){ chat=[]; save(); render(); };
+  $('zbNew').onclick=function(){ chat=[]; img=null; $('zbImgWrap').hidden=true; $('zbIn').value=''; setToon(false); save(); render(); if(window.zaiaNuovaScenaFrame) zaiaNuovaScenaFrame(); };
   $('zbSend').onclick=send;
   /* Cosa creiamo: cartone da 8 secondi, serie animata o mini film (scelta di Adelice, resta salvata) */
   var modo='', durata='';
@@ -3399,10 +3405,15 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
       c.getContext('2d').drawImage(im,0,0,c.width,c.height); var u=c.toDataURL('image/jpeg',.85); ok({url:u,tipo:'image/jpeg',base64:u.split(',')[1]}); };
       im.onerror=ko; im.src=r.result; }; r.onerror=ko; r.readAsDataURL(file); }); }
   $('zbFrBtn').onclick=function(){ var f=$('zbFrame'); f.hidden=!f.hidden; if(!f.hidden){ $('zbStories').hidden=true; f.scrollIntoView({block:'start'}); } };
-  $('zbFr1').onchange=function(e){ var f=e.target.files[0]; if(!f) return; shrink(f).then(function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; if(window.zaiaStrip) zaiaStrip.add(x.url,'Fotogramma'); }); };
-  window.zaiaUltimoFotogramma=function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; var f=$('zbFrame'); f.hidden=false; $('zbStories').hidden=true; f.scrollIntoView({block:'start'}); };
-  $('zbFr2').onchange=function(e){ var fs=Array.prototype.slice.call(e.target.files,0,3); if(!fs.length) return;
-    Promise.all(fs.map(shrink)).then(function(xs){ nuove=xs; var r=$('zbFr2p'); r.innerHTML=''; xs.forEach(function(x){ var i=document.createElement('img'); i.src=x.url; i.alt='Foto nuova'; r.appendChild(i); }); }); };
+  $('zbFr1').onchange=function(e){ var f=e.target.files[0]; e.target.value=''; if(!f) return; shrink(f).then(function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; $('zbFr1x').hidden=false; if(window.zaiaStrip) zaiaStrip.add(x.url,'Fotogramma'); }); };
+  window.zaiaUltimoFotogramma=function(x){ last=x; $('zbFr1p').src=x.url; $('zbFr1p').hidden=false; $('zbFr1x').hidden=false; var f=$('zbFrame'); f.hidden=false; $('zbStories').hidden=true; f.scrollIntoView({block:'start'}); };
+  $('zbFr2').onchange=function(e){ var tutte=e.target.files.length, fs=Array.prototype.slice.call(e.target.files,0,3); e.target.value=''; if(!fs.length) return; if(tutte>3) $('zbFrOut').textContent='Ne uso 3 per volta, così vengono fedeli: le altre mettile al passo dopo con "Continua la scena con un\'altra foto".';
+    Promise.all(fs.map(shrink)).then(function(xs){ nuove=xs; var r=$('zbFr2p'); r.innerHTML=''; xs.forEach(function(x){ var i=document.createElement('img'); i.src=x.url; i.alt='Foto nuova'; r.appendChild(i); }); $('zbFr2x').hidden=false; }); };
+  function togli1(){ last=null; $('zbFr1p').hidden=true; $('zbFr1p').removeAttribute('src'); $('zbFr1x').hidden=true; }
+  function togli2(){ nuove=[]; $('zbFr2p').innerHTML=''; $('zbFr2x').hidden=true; }
+  $('zbFr1x').onclick=togli1; $('zbFr2x').onclick=togli2;
+  window.zaiaNuovaScenaFrame=function(){ togli1(); togli2(); $('zbFrNote').value=''; $('zbFrOut').innerHTML=''; $('zbFrGo').disabled=false; };
+  $('zbFrNew').onclick=function(){ window.zaiaNuovaScenaFrame(); $('zbFrame').scrollIntoView({block:'start'}); };
   $('zbFrGo').onclick=function(){
     var cfg=null; try{cfg=JSON.parse(localStorage.getItem('zaiaBrain')||'null')}catch(e){}
     var out=$('zbFrOut'), go=$('zbFrGo');
@@ -3413,12 +3424,15 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
     fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify({azione:'fotogramma',immagini:[last].concat(nuove).map(function(x){return {tipo:x.tipo,base64:x.base64}}),nota:$('zbFrNote').value.trim()})})
       .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
       .then(function(j){ out.innerHTML='';
-        if(j.errore){ out.textContent='⚠️ '+j.errore; return; }
+        if(j.errore){ out.textContent='⚠️ '+j.errore; if(/Codice sbagliato/i.test(j.errore)){ var kb=document.createElement('button'); kb.type='button'; kb.className='zbx'; kb.textContent='🔑 Rimetti il codice giusto'; kb.onclick=function(){ if(window.zaiaCambiaCodice) zaiaCambiaCodice(); }; out.appendChild(kb); } return; }
         var u='data:'+j.immagine.tipo+';base64,'+j.immagine.base64; if(window.zaiaStrip) zaiaStrip.add(u,'Fotogramma');
         var t=document.createElement('div'); t.textContent='Ecco il fotogramma. Salvalo e in Flow mettilo come fotogramma iniziale (Frames to Video), poi incolla il prompt della scena.'; out.appendChild(t);
         var i=document.createElement('img'); i.src=u; i.alt='Fotogramma per continuare la scena'; out.appendChild(i);
         var a=document.createElement('a'); a.href=u; a.download='zaia-fotogramma-'+Date.now()+'.png'; a.textContent='Salva immagine'; out.appendChild(a);
-        if(j.testo){ var n=document.createElement('div'); n.textContent=j.testo; out.appendChild(n); } })
+        if(j.testo){ var n=document.createElement('div'); n.textContent=j.testo; out.appendChild(n); }
+        var cb=document.createElement('button'); cb.type='button'; cb.className='zbx zbnew'; cb.textContent='➕ Continua la scena con un\'altra foto';
+        cb.onclick=function(){ last={url:u,tipo:j.immagine.tipo,base64:j.immagine.base64}; $('zbFr1p').src=u; $('zbFr1p').hidden=false; $('zbFr1x').hidden=false; nuove=[]; $('zbFr2p').innerHTML=''; $('zbFr2x').hidden=true; $('zbFrNote').value=''; out.innerHTML=''; var t2=document.createElement('div'); t2.textContent='Fatto: il fotogramma appena creato ora è l\'ultimo della scena. Scegli la foto nuova e premi Crea il fotogramma. Puoi continuare quante volte vuoi.'; out.appendChild(t2); $('zbFrame').scrollIntoView({block:'start'}); };
+        out.appendChild(cb); })
       .catch(function(){ out.textContent='⚠️ Non riesco a raggiungere il cervello. Controlla internet.'; })
       .then(function(){ go.disabled=false; });
   };
@@ -3699,7 +3713,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   var pers = riga([g('zbArBtn')]);
   var mio = riga([g('zbMioBtn')]);
   var ordine = [
-    g('zbLog'), g('zbToonOpt'), g('zbImgWrap'), q('.zbrow'), q('.zbfoot'),
+    g('zbLog'), g('zbToonOpt'), q('.zbcomp'), q('.zbfoot'),
     titolo('📷 Foto'), foto, g('zbFrame'),
     g('zaia-video-box') ? g('zaia-video-box').parentNode : null,   /* Casella video Flow subito sotto le foto */
     titolo('✍️ Storie'), cosa, modi, durate, bottoni, g('zbStories'),
