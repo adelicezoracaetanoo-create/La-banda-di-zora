@@ -3113,7 +3113,7 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
     e.preventDefault();
     if(!(window.crypto&&crypto.subtle)){ err.textContent='Apri l\'app dal suo indirizzo https.'; return; }
     sha(inp.value).then(function(h){
-      if(h===HASH){ remember(); box.hidden=true; inp.value=''; if(pending) pending.click(); }
+      if(h===HASH){ remember(); box.hidden=true; inp.value=''; if(pending){ window.zAdmPass=true; pending.click(); } }
       else { err.textContent='Password sbagliata'; inp.select(); }
     });
   });
@@ -3676,14 +3676,16 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   /* ogni volta che si apre l'app, le Impostazioni chiedono di nuovo la password */
   try{ localStorage.removeItem('zAdmOk'); }catch(_){}
   var b=document.getElementById('openAdmin'); if(!b) return;
-  var HOLD=5000, t0=0, raf=0, tmr=0, allow=false;
+  var HOLD=5000, t0=0, raf=0, tmr=0, allow=false, taps=0, tapT=0;
   var ring=document.createElement('span'); ring.className='zhold'; ring.setAttribute('aria-hidden','true'); b.appendChild(ring);
   /* un tocco normale non apre niente */
   addEventListener('click',function(e){
     var x=e.target.closest&&e.target.closest('#openAdmin'); if(!x) return;
-    /* se la password e' gia' stata messa (o e' il tocco dopo la password), si entra */
+    /* subito dopo la password giusta si entra */
+    if(allow||window.zAdmPass){ allow=false; window.zAdmPass=false; taps=0; return; }
+    /* password gia' messa (app ancora aperta): si rientra toccando l'ingranaggio 3 volte di fila */
     var gia=false; try{ var v=JSON.parse(localStorage.getItem('zAdmOk')||'null'); gia=!!(v&&v.t>Date.now()); }catch(_){}
-    if(allow||gia){ allow=false; return; }
+    if(gia){ var ora=Date.now(); taps=(ora-tapT<1500)?taps+1:1; tapT=ora; if(taps>=3){ taps=0; return; } }
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
   },true);
   function tick(){ var p=Math.min((Date.now()-t0)/HOLD,1); b.style.setProperty('--p',(p*100).toFixed(1)+'%'); if(p<1) raf=requestAnimationFrame(tick); }
