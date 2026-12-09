@@ -937,7 +937,7 @@ body { color: var(--fg); }
           <details>
             <summary>Sponsor (Pubblicit&agrave;)</summary>
             <div class="in">
-              <p class="small">Solo sponsor scelti da te, per prodotti adatti ai bambini. Il banner &egrave; uguale per tutti, senza dati dei bambini.</p>
+              <p class="small">Solo sponsor scelti da te, per prodotti adatti ai bambini. Il banner &egrave; uguale per tutti, senza dati dei bambini.</p><p class="small"><b>Per farli vedere a tutti:</b> manda a Claude nome, link e foto dello sponsor; li mette online. Quelli aggiunti qui sotto restano solo su questo telefono (prova).</p>
               <input class="field" type="text" id="admSpName" placeholder="Nome dello sponsor" maxlength="60">
               <input class="field" type="text" id="admSpLink" placeholder="Link (per esempio www.sponsor.it)">
               <input class="field" type="file" id="admSpImg" accept="image/*">
@@ -2576,7 +2576,7 @@ body { color: var(--fg); }
     var a = 3 + Math.floor(Math.random() * 7), b = 3 + Math.floor(Math.random() * 7); gateAns = a + b;
     $('#gateQ').textContent = 'Solo per i grandi: quanto fa ' + a + ' + ' + b + '?'; $('#gateIn').value = '';
   }
-  function openGate(link) { gateLink = link; newGate(); $('#gateMsg').textContent = ''; openX('sheet-gate'); }
+  function openGate(link) { gateLink = link; newGate(); $('#gateMsg').textContent = ''; openX('sheet-gate'); } window.zOpenGate = openGate;
   $('#gateOk').addEventListener('click', function () {
     if (parseInt($('#gateIn').value, 10) === gateAns) { var l = gateLink; closeX(); window.open(l, '_blank', 'noopener'); }
     else { $('#gateMsg').textContent = 'Riprova.'; newGate(); }
@@ -3834,6 +3834,19 @@ body.zreading #back{opacity:0!important}
     if(foto.length||video.length) box.hidden=false;
     if(video.length) document.getElementById('ricordiVidWrap').hidden=false;
     if(!foto.length) F.hidden=true;
+  });
+  /* 9 dicembre: sponsor online, visibili a tutti (file sponsor/sponsor.json nel deposito) */
+  get('sponsor/sponsor.json').then(function(d){
+    var list=(d&&d.sponsor)||[]; if(!list.length) return; var box=document.getElementById('sponsorList'); if(!box) return;
+    var ph=box.querySelector('.xslot'); if(ph) ph.remove();
+    list.slice().reverse().forEach(function(s){ if(!s||!s.nome||!s.link) return; var l=/^https?:\/\//i.test(s.link)?s.link:'https://'+s.link;
+      var b=document.createElement('button'); b.type='button'; b.className='sp';
+      if(s.foto){ var i=document.createElement('img'); i.src='sponsor/'+s.foto; i.alt=s.nome; i.loading='lazy'; b.appendChild(i); }
+      var t=document.createElement('div'), g=document.createElement('span'), n=document.createElement('b'), m=document.createElement('small');
+      g.className='sptag'; g.textContent='Pubblicità'; n.textContent=s.nome; m.textContent='Tocca (serve un adulto)';
+      t.appendChild(g); t.appendChild(n); t.appendChild(m); b.appendChild(t);
+      b.addEventListener('click',function(){ if(window.zOpenGate) window.zOpenGate(l); });
+      box.insertBefore(b,box.firstChild); });
   });
   get('guardaroba/guardaroba.json').then(function(d){
     if(!d||!(d.foto||[]).length) return; var row=document.getElementById('wardrobeRow'); if(!row) return;
