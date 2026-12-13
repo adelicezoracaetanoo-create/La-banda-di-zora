@@ -3384,7 +3384,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
       .catch(function(){ chat.push({ruolo:'zaia',testo:'⚠️ Non riesco a raggiungere il cervello. Controlla internet e l\'indirizzo del Worker.',err:true}); })
       .then(function(){ busy=false; img=null; $('zbImgWrap').hidden=true; save(); render(); });
   }
-  $('zbSave').onclick=function(){ var u=$('zbUrl').value.trim(), c=$('zbCode').value; if(!/^https:\/\//.test(u)||!c){ alert('Servono l\'indirizzo (https://…) e il codice.'); return; }
+  $('zbSave').onclick=function(){ var u=$('zbUrl').value.trim(), c=$('zbCode').value.trim(); if(!/^https:\/\//.test(u)||!c){ alert('Servono l\'indirizzo (https://…) e il codice.'); return; }
     cfg={url:u,code:c}; try{localStorage.setItem(K,JSON.stringify(cfg))}catch(e){} show(); };
   function cambiaCodice(){ var u=(cfg&&cfg.url)||window.ZAIA_CERVELLO||''; cfg=null; try{localStorage.removeItem(K)}catch(e){} show(); $('zbUrl').value=u; $('zbCode').value=''; $('zbCode').focus(); }
   $('zbKey').onclick=cambiaCodice; window.zaiaCambiaCodice=cambiaCodice;
@@ -3837,9 +3837,11 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   var q = function (s) { return chat.querySelector(s); };
   var titolo = function (t) { var d = document.createElement('div'); d.className = 'zbhint'; d.style.cssText = 'color:#ffe27a;font-weight:700;margin:8px 0 4px'; d.textContent = t; return d; };
   var riga = function (els) { var d = document.createElement('div'); d.className = 'zbquick'; els.forEach(function (e) { if (e) d.appendChild(e); }); return d; };
-  var cosa = q('.zbhint[style*="ffe27a"]');               /* "Cosa creiamo?" */
   var modi = g('zbModi'), durate = g('zbDurate');
-  var bottoni = modi && modi.parentNode === chat ? chat.querySelector('#zbDurate ~ .zbquick') : null;
+  /* 13 dic: presi per nome, così la casella "Chi lavora per ZA.IA?" non sposta più niente */
+  var cosa = modi ? modi.previousElementSibling : null;    /* "Cosa creiamo?" */
+  var motori = g('zbMotori'), motInfo = g('zbMotInfo'), motTit = motori ? motori.previousElementSibling : null;
+  var sc = q('[data-q^="Scrivimi una scena"]'), bottoni = sc ? sc.parentNode : null;
   var foto = riga([g('zbToon'), g('zbFrBtn'), q('[data-q^="Continua la scena con questa foto"]'), q('[data-q^="Controlla questo fotogramma"]')]);
   var pers = riga([g('zbArBtn')]);
   var mio = riga([g('zbMioBtn')]);
@@ -3847,7 +3849,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
     g('zbLog'), g('zbToonOpt'), q('.zbcomp'), q('.zbfoot'),
     titolo('📷 Foto'), foto, g('zbFrame'),
     g('zaia-video-box') ? g('zaia-video-box').parentNode : null,   /* Casella video Flow subito sotto le foto */
-    titolo('✍️ Storie'), cosa, modi, durate, bottoni, g('zbStories'),
+    titolo('✍️ Storie'), cosa, modi, durate, motTit, motori, motInfo, bottoni, g('zbStories'),
     titolo('📚 Personaggi'), pers, g('zbArch'),
     titolo('🗄️ Archivio'), mio, g('zbMio')
   ];

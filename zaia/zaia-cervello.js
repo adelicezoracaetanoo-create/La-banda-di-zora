@@ -603,7 +603,8 @@ export default {
     }
     if (req.method !== 'POST') return risposta({ ok: true, chi: 'ZA.IA è sveglia' }, 200, h);
 
-    const adelice = !!env.CODICE && req.headers.get('X-ZAIA-Codice') === env.CODICE;
+    // 13 dic: confronto senza spazi all'inizio o alla fine (uno spazio incollato per sbaglio non blocca piu' Adelice)
+    const adelice = !!env.CODICE && String(req.headers.get('X-ZAIA-Codice') || '').trim() === String(env.CODICE).trim();
     // Limite di velocità (13 dic 2026): chi non è Adelice può fare poche richieste al minuto
     // (protegge la Casetta e il codice segreto da chi prova a indovinarlo). Adelice non ha limiti.
     if (!adelice && env.LIMITE) {
