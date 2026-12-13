@@ -2463,18 +2463,30 @@ body { color: var(--fg); }
   var PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>';
   var PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   var sel = 0, started = false;
+  /* ordine aleatorio: ogni giro le canzoni si mescolano, nessuna si ripete finché non sono passate tutte */
+  var order = [], opos = 0;
+  function mix(avoid) {
+    var n = all().length; order = []; for (var k = 0; k < n; k++) order.push(k);
+    for (var k = n - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)), t = order[k]; order[k] = order[j]; order[j] = t; }
+    if (n > 1 && order[0] === avoid) { var t2 = order[0]; order[0] = order[1]; order[1] = t2; }
+    opos = 0;
+  }
   var PREV_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>';
   var NEXT_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg>';
   function songStop() { audio.pause(); curSong = -1; markSongs(); }
   function songPlay(i) {
     if (!all()[i]) return;
     if (songUrl) URL.revokeObjectURL(songUrl);
-    songUrl = mk(all()[i].blob); audio.src = songUrl; sel = curSong = i; started = true; markSongs();
+    var sg = all()[i]; songUrl = sg.blob ? mk(sg.blob) : (sg.src || ''); audio.src = songUrl; sel = curSong = i; started = true; markSongs();
     var q = audio.play(); if (q && q.catch) q.catch(function () { say('#songMsg', 'Tocca ancora play per far partire la canzone.'); });
   }
   function step(d) {
     var n = all().length; if (!n) return;
-    var was = !audio.paused; sel = (sel + d + n) % n;
+    var was = !audio.paused;
+    if (order.length !== n) mix(sel);
+    opos += d;
+    if (opos >= n) mix(sel); else if (opos < 0) opos = n - 1;
+    sel = order[opos];
     if (was) songPlay(sel); else markSongs();
   }
   function togglePlay() {
@@ -2490,10 +2502,11 @@ body { color: var(--fg); }
     });
   }
   audio.addEventListener('ended', function () {
-    if (all().length) { var n = (curSong + 1) % all().length; songPlay(n); } else songStop();
+    if (all().length) { step(1); if (curSong !== sel || audio.paused) songPlay(sel); } else songStop();
   });
   audio.addEventListener('pause', markSongs); audio.addEventListener('play', markSongs);
   function renderSongs() {
+    if (order.length !== all().length) { mix(-1); sel = order[0]; }
     if (sel >= all().length) sel = 0;
     ['#songList', '#feedSongList'].forEach(function (id) {
       var box = $(id); if (!box) return; box.innerHTML = '';
