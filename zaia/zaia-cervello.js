@@ -496,17 +496,25 @@ async function videoDiretto(req, env, d, h) {
   // qualità scelta da Adelice nell'app (13 dic): costo stimato per 8 secondi, in centesimi
   const COSTI = { '360p': 19, '720p': 56, '1080p': 84, '4k': 168 };
   const qualita = COSTI[d.qualita] ? d.qualita : (COSTI[env.VIDEO_QUALITA] ? env.VIDEO_QUALITA : '360p');
-  const costo = COSTI[qualita];
-  if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Un altro video costa circa ${(costo / 100).toFixed(2)} €. Decidi tu se continuare.` }, 402, h);
+  // Studio (13 dic): modo testo / foto / ingredienti (fino a 3 foto) / estendi (allunga un video gia' fatto)
+  const modoV = ['testo', 'foto', 'ingredienti', 'estendi'].includes(d.modo) ? d.modo : ((d.immagine || (d.immagini && d.immagini.length)) ? 'foto' : 'testo');
+  const costo = modoV === 'estendi' ? Math.round(COSTI[qualita] * 10 / 8) : COSTI[qualita];
+  if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Questo video costa circa ${(costo / 100).toFixed(2)} €. Decidi tu se continuare.` }, 402, h);
   const input = [{ type: 'text', text: prompt }];
-  if (d.immagine && d.immagine.base64) {
-    if (d.immagine.base64.length > 7e6) return risposta({ errore: 'La foto è troppo grande.' }, 400, h);
-    input.push({ type: 'image', data: d.immagine.base64, mime_type: d.immagine.tipo || 'image/jpeg' });
+  const foto = (Array.isArray(d.immagini) ? d.immagini : (d.immagine ? [d.immagine] : [])).filter(x => x && x.base64).slice(0, 3);
+  if (foto.some(x => x.base64.length > 7e6)) return risposta({ errore: 'Una foto è troppo grande.' }, 400, h);
+  for (const x of foto) input.push({ type: 'image', data: x.base64, mime_type: x.tipo || 'image/jpeg' });
+  let task = modoV === 'testo' ? 'text_to_video' : modoV === 'ingredienti' ? 'reference_to_video' : 'image_to_video';
+  if (modoV === 'estendi') {
+    const vid = /^[a-z0-9-]{6,40}$/.test(String(d.estendiId || '')) && await env.MAGAZZINO.get('archivio/' + d.estendiId);
+    if (!vid) return risposta({ errore: 'Non trovo il video da allungare.' }, 404, h);
+    const b = new Uint8Array(await vid.arrayBuffer()); let bin = ''; for (let i = 0; i < b.length; i += 32768) bin += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+    input.push({ type: 'video', data: btoa(bin), mime_type: 'video/mp4' }); task = 'extend';
   }
   const g = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-    body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, response_format: { type: 'video', aspect_ratio: d.verticale ? '9:16' : '16:9', resolution: qualita } })
+    body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, generation_config: { video_config: { task } }, response_format: { type: 'video', aspect_ratio: (d.formato === '9:16' || d.verticale) ? '9:16' : '16:9', resolution: qualita } })
   });
   const j = await g.json().catch(() => ({}));
   if (!g.ok) return risposta({ errore: 'Google: ' + ((j.error && j.error.message) || ('errore ' + g.status)) }, 502, h);
@@ -519,6 +527,31 @@ async function videoDiretto(req, env, d, h) {
   await indiceSalva(env, voce);
   await env.CASETTA.put(kSpesa, String(spesa + costo), { expirationTtl: 60 * 60 * 24 * 400 });
   return risposta({ ok: true, spesa: (spesa + costo) / 100, tetto: tetto / 100, url: new URL(req.url).origin + '/archivio/' + id + '?k=' + await firma(env, id), voce }, 200, h);
+}
+
+// ---- Studio: crea un'immagine da testo (e fino a 3 foto di riferimento) — 13 dic 2026 ----
+// Usa lo stesso modello di immagini di "Trasforma in cartone". Conta nel tetto di spesa (circa 0,04 € a immagine).
+async function immagineStudio(req, env, d, h) {
+  const prompt = String(d.prompt || '').trim().slice(0, 4000);
+  if (!prompt) return risposta({ errore: 'Scrivi prima cosa vuoi nell\'immagine.' }, 400, h);
+  const mese = new Date().toISOString().slice(0, 7), kSpesa = 'spesa-video:' + mese;
+  const spesa = parseInt(await env.CASETTA.get(kSpesa) || '0', 10), tetto = Math.round(parseFloat(env.VIDEO_TETTO_EURO || '10') * 100), costo = 4;
+  if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € e il tetto è ${(tetto / 100).toFixed(2)} €. Un'immagine costa circa 0,04 €. Decidi tu se continuare.` }, 402, h);
+  const foto = (Array.isArray(d.immagini) ? d.immagini : []).filter(x => x && x.base64).slice(0, 3);
+  if (foto.some(x => x.base64.length > 7e6)) return risposta({ errore: 'Una foto è troppo grande.' }, 400, h);
+  const testo = 'Immagine della serie animata "La Banda di Zora", stile cartone animato per famiglie, luce calda. Ogni personaggio compare una sola volta, niente scritte. Se ci sono foto di riferimento, copia esattamente l\'aspetto dei personaggi. Richiesta: ' + prompt;
+  const parts = [{ text: testo }].concat(foto.map(x => ({ inline_data: { mime_type: x.tipo || 'image/jpeg', data: x.base64 } })));
+  const gi = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.MODELLO_IMMAGINI || MODELLO_IMMAGINI}:generateContent`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ['16:9', '9:16', '1:1'].includes(d.formato) ? d.formato : '16:9' } } })
+  });
+  const ji = await gi.json().catch(() => ({}));
+  if (!gi.ok) return risposta({ errore: 'Google: ' + ((ji.error && ji.error.message) || ('errore ' + gi.status)) }, 502, h);
+  const pic = ((((ji.candidates || [])[0] || {}).content || {}).parts || []).find(p => p.inline_data || p.inlineData);
+  const im = pic && (pic.inline_data || pic.inlineData);
+  if (!im) return risposta({ errore: 'Google non ha creato l\'immagine. Prova a cambiare le parole.' }, 502, h);
+  await env.CASETTA.put(kSpesa, String(spesa + costo), { expirationTtl: 60 * 60 * 24 * 400 });
+  return risposta({ ok: true, immagine: { tipo: im.mime_type || im.mimeType || 'image/png', base64: im.data }, spesa: (spesa + costo) / 100, tetto: tetto / 100 }, 200, h);
 }
 
 // ---- Intelligenza di riserva: Workers AI (aggiunto il 13 dic 2026) ----
@@ -594,6 +627,7 @@ export default {
     if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: env.VIDEO_DIRETTO === 'si' && !!env.MAGAZZINO,
       spesaVideo: parseInt(await env.CASETTA.get('spesa-video:' + new Date().toISOString().slice(0, 7)) || '0', 10) / 100, tettoVideo: parseFloat(env.VIDEO_TETTO_EURO || '10') }, 200, h);
     if (dati.azione === 'video') return videoDiretto(req, env, dati, h);
+    if (dati.azione === 'immagine') return immagineStudio(req, env, dati, h);
     if (dati.azione === 'storie') return elencoStorie(env, dati, h);
     if (dati.azione === 'film_elenco') return risposta({ film: await elencoFilm(env) }, 200, h);
     if (dati.azione === 'film_cancella') { if (env.CASETTA) await env.CASETTA.delete(chiaveFilm(dati.titolo)); return risposta({ ok: true }, 200, h); }
