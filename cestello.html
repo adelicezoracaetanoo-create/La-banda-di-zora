@@ -57,6 +57,9 @@
   #pausa.hide{display:none}
   #pausa video{width:100%;height:100%;object-fit:contain}
   #pSkip{position:absolute;right:12px;bottom:12px;font-size:16px;padding:6px 18px;margin:0}
+#pSkip.wait{visibility:hidden}
+#pPlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;padding:16px 28px;margin:0}
+#pPlay.hide{display:none}
   #mute{position:fixed;left:8px;top:8px;z-index:4;font-size:13px;line-height:1;padding:3px 7px;margin:0;border-width:1px;box-shadow:0 2px 0 #8a5a08}
   #zhome{position:fixed;left:44px;top:8px;z-index:4;font:800 13px/1 'Baloo 2','Trebuchet MS',sans-serif;padding:5px 9px;border-radius:999px;border:1px solid #f5c84c;color:#f5c84c;background:rgba(10,25,60,.85);text-decoration:none}
 </style>
@@ -92,7 +95,7 @@
   <div class="foot"><div class="gold-line"></div><button id="go">▶ Play</button><br><button id="prova" class="sec">🧪 Prova: livello 10, scoiattolo subito</button><br><button id="prova5" class="sec">🧪 Prova: pausa del livello 5</button></div>
 </div></div>
 
-<div id="pausa" class="hide"><video id="pv" src="video-pausa-livello5.mp4" playsinline preload="auto"></video><button id="pSkip">Salta ▶</button></div>
+<div id="pausa" class="hide"><video id="pv" src="video-pausa-livello5.mp4" playsinline preload="auto"></video><button id="pPlay" class="hide">✨ Guarda la magia ▶</button><button id="pSkip">Salta ▶</button></div>
 
 <div class="panel hide" id="msg"><div class="card">
   <h2 id="msgT" class="oro"></h2><p id="msgP"></p><button id="msgB"></button>
@@ -673,10 +676,19 @@ function chiudiPausa(){ if(!pausaFine) return; const cb=pausaFine; pausaFine=nul
   pv.pause(); pausa.classList.add('hide'); if(musicOn) playMusic(); cb(); }
 function fineGioco(){ show('Missione Magica Completata! 🎉',(nuovoRecord?'🏆 Nuovo record: '+record+' punti! ':'Punti: '+score+' — Record: '+record+'. ')+'Hai finito tutti e 10 i livelli.','Gioca ancora',()=>{ PROVA=false; level=1; score=0; nuovoRecord=false; startLevel(); }); }
 function playPausa(cb,src){ pausaFine=cb; src=src||'video-pausa-livello5.mp4'; if(pv.getAttribute('src')!==src) pv.setAttribute('src',src); side(false); music.pause(); pausa.classList.remove('hide');
-  pv.currentTime=0; pv.muted=muted;
-  const p=pv.play(); if(p&&p.catch) p.catch(()=>{ pv.muted=true; pv.play().catch(chiudiPausa); }); }
+  pv.currentTime=0; pv.muted=muted; pRetry=0;
+  /* il tasto Salta compare dopo 4 secondi, così non si salta la magia per sbaglio mentre si gioca */
+  pSkipB.classList.add('wait'); clearTimeout(pSkipT); pSkipT=setTimeout(()=>pSkipB.classList.remove('wait'),4000);
+  pPlayB.classList.add('hide');
+  const p=pv.play(); if(p&&p.catch) p.catch(()=>{ pPlayB.classList.remove('hide'); }); }
+/* se il telefono non fa partire il video da solo, non si salta più: compare il tasto per guardarlo */
+let pRetry=0, pSkipT=null;
+const pSkipB=document.getElementById('pSkip'), pPlayB=document.getElementById('pPlay');
+pPlayB.onclick=()=>{ pPlayB.classList.add('hide'); pv.muted=muted; const q=pv.play(); if(q&&q.catch) q.catch(()=>{ pv.muted=true; pv.play().catch(()=>pPlayB.classList.remove('hide')); }); };
 pv.addEventListener('ended',chiudiPausa);
-pv.addEventListener('error',chiudiPausa);
+pv.addEventListener('error',()=>{ if(!pausaFine) return;
+  if(pRetry<2){ pRetry++; const s=pv.getAttribute('src'); setTimeout(()=>{ pv.setAttribute('src',s); pv.load(); pv.play().catch(()=>pPlayB.classList.remove('hide')); },1500); }
+  else { pSkipB.classList.remove('wait'); pPlayB.classList.remove('hide'); } });
 document.getElementById('pSkip').onclick=chiudiPausa;
 
 document.getElementById('go').onclick=()=>{ document.getElementById('start').classList.add('hide'); beep(660); musicOn=true; playMusic(); startLevel(); };
