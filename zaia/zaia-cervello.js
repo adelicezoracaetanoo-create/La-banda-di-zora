@@ -389,7 +389,30 @@ async function archivio(req, env, d, h) {
     if (file && env.MAGAZZINO) { await env.MAGAZZINO.put('archivio/' + id, base64InByte(file.base64), { httpMetadata: { contentType: file.tipo } }); voce.file.r2 = true; }
     else if (file) await env.CASETTA.put('archf:' + id, JSON.stringify(file));
     await env.CASETTA.put('arch:' + id, JSON.stringify(voce), { metadata: { titolo: voce.titolo.slice(0, 80), tipo: voce.tipo } });
+    await indiceSalva(env, voce);
     return risposta({ ok: true, voce }, 200, h);
+  }
+  if (d.azione === 'arch_cerca' && env.DB) {
+    // ricerca veloce con il database D1 (13 dic 2026); se D1 dà problemi si usa la ricerca di prima, qui sotto
+    try {
+      await indicePronto(env);
+      const parole = norm(d.cerca).split(/\s+/).filter(Boolean).slice(0, 10);
+      const tipo = TIPI_ARCHIVIO.includes(d.tipo) ? d.tipo : '';
+      const cond = [], par = [];
+      if (tipo) { cond.push('tipo = ?'); par.push(tipo); }
+      for (const p of parole) { cond.push("cerca LIKE ? ESCAPE '\\'"); par.push('%' + p.replace(/[\\%_]/g, c => '\\' + c) + '%'); }
+      const dove = cond.length ? ' WHERE ' + cond.join(' AND ') : '';
+      const tot = await env.DB.prepare('SELECT COUNT(*) AS n FROM archivio' + dove).bind(...par).first();
+      const r = await env.DB.prepare('SELECT id FROM archivio' + dove + ' ORDER BY aggiornato DESC LIMIT 100').bind(...par).all();
+      const voci = [];
+      for (const riga of (r.results || [])) {
+        const v = await env.CASETTA.get('arch:' + riga.id); if (!v) continue;
+        let x; try { x = JSON.parse(v); } catch (e) { continue; }
+        if (x.file && x.file.r2) x.file.url = new URL(req.url).origin + '/archivio/' + x.id + '?k=' + await firma(env, x.id);
+        voci.push({ ...x, testo: (x.testo || '').slice(0, 4000) });
+      }
+      return risposta({ voci, totale: (tot && tot.n) || voci.length }, 200, h);
+    } catch (e) { /* si passa alla ricerca di prima */ }
   }
   if (d.azione === 'arch_cerca') {
     // cerca in titolo, tipo, etichette e testo; tutte le parole devono esserci
@@ -419,9 +442,51 @@ async function archivio(req, env, d, h) {
   if (d.azione === 'arch_cancella') {
     await env.CASETTA.delete('arch:' + String(d.id || '')); await env.CASETTA.delete('archf:' + String(d.id || ''));
     if (env.MAGAZZINO) await env.MAGAZZINO.delete('archivio/' + String(d.id || ''));
+    if (env.DB) { try { await env.DB.prepare('DELETE FROM archivio WHERE id = ?').bind(String(d.id || '')).run(); } catch (e) { } }
     return risposta({ ok: true }, 200, h);
   }
   return risposta({ errore: 'Azione sconosciuta.' }, 400, h);
+}
+
+// ---- Indice dell'archivio nel database D1 (aggiunto il 13 dic 2026) ----
+// I contenuti restano dove erano (CASETTA e MAGAZZINO); D1 tiene solo un indice per cercare veloce.
+async function indiceSalva(env, x) {
+  if (!env.DB) return;
+  try {
+    const cerca = norm([x.titolo, x.tipo, x.tag, x.testo, x.file && x.file.nome].join(' '));
+    await env.DB.prepare('INSERT OR REPLACE INTO archivio (id, tipo, cerca, aggiornato) VALUES (?, ?, ?, ?)').bind(x.id, x.tipo || 'nota', cerca, x.aggiornato || '').run();
+  } catch (e) { }
+}
+async function indicePronto(env) {
+  // la prima volta copia nell'indice tutto quello che è già in archivio (una volta sola)
+  if (await env.CASETTA.get('d1:indice-pronto')) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS archivio (id TEXT PRIMARY KEY, tipo TEXT, cerca TEXT, aggiornato TEXT)').run();
+  let cursor;
+  do {
+    const l = await env.CASETTA.list({ prefix: 'arch:', cursor, limit: 1000 });
+    for (const k of l.keys) {
+      const v = await env.CASETTA.get(k.name); if (!v) continue;
+      try { await indiceSalva(env, JSON.parse(v)); } catch (e) { }
+    }
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor);
+  await env.CASETTA.put('d1:indice-pronto', new Date().toISOString());
+}
+
+// ---- Intelligenza di riserva: Workers AI (aggiunto il 13 dic 2026) ----
+// Si usa SOLO se Claude e Google non rispondono, così Adelice non resta mai senza risposta.
+const MODELLO_RISERVA = '@cf/meta/llama-4-scout-17b-16e-instruct';
+async function rispostaDiRiserva(env, sistema, contents) {
+  if (!env.AI) return null;
+  try {
+    const messages = [{ role: 'system', content: sistema }].concat(contents.map(c => ({
+      role: c.role === 'model' ? 'assistant' : 'user',
+      content: c.parts.filter(p => p.text).map(p => p.text).join('\n') || ' '
+    })));
+    const r = await env.AI.run(env.MODELLO_RISERVA || MODELLO_RISERVA, { messages, max_tokens: 4000 });
+    const t = (r && (r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content))) || '';
+    return typeof t === 'string' && t.trim() ? t.trim() : null;
+  } catch (e) { return null; }
 }
 
 function cors(req, env) {
@@ -458,6 +523,14 @@ export default {
     if (req.method !== 'POST') return risposta({ ok: true, chi: 'ZA.IA è sveglia' }, 200, h);
 
     const adelice = !!env.CODICE && req.headers.get('X-ZAIA-Codice') === env.CODICE;
+    // Limite di velocità (13 dic 2026): chi non è Adelice può fare poche richieste al minuto
+    // (protegge la Casetta e il codice segreto da chi prova a indovinarlo). Adelice non ha limiti.
+    if (!adelice && env.LIMITE) {
+      try {
+        const { success } = await env.LIMITE.limit({ key: req.headers.get('CF-Connecting-IP') || 'x' });
+        if (!success) return risposta({ errore: 'Troppe richieste in poco tempo. Aspetta un minuto e riprova.' }, 429, h);
+      } catch (e) { }
+    }
     if (!env.GEMINI_KEY) return risposta({ errore: 'Manca la chiave di Google (segreto GEMINI_KEY).' }, 500, h);
 
     let dati;
@@ -570,6 +643,7 @@ Crea il fotogramma successivo:
 
     // Se c'è la chiave di Claude (segreto ANTHROPIC_KEY), a scrivere e pensare è Claude; altrimenti Gemini.
     // Le immagini (cartoni, fotogrammi) e i controlli della Casetta restano con Google.
+    let erroreClaude = '';
     if (env.ANTHROPIC_KEY) {
       const sistema = ZAIA + await schedeArchivio(env) + await memoriaFilm(env) + modo;
       const conv = [];
@@ -589,9 +663,12 @@ Crea il fotogramma successivo:
         body: JSON.stringify({ model: env.MODELLO_CLAUDE || MODELLO_CLAUDE, max_tokens: 6000, system: sistema, messages: conv })
       });
       const jc = await c.json().catch(() => ({}));
-      if (!c.ok) return risposta({ errore: 'Claude: ' + ((jc.error && jc.error.message) || ('errore ' + c.status)) }, 502, h);
-      const fc = await salvaFilm(env, (jc.content || []).filter(b => b.type === 'text').map(b => b.text).join(''));
-      return risposta({ testo: (fc.testo || 'Non ho una risposta, riprova con altre parole.') + (fc.salvati.length ? '\n\n💾 Salvato: MINI FILM — ' + fc.salvati.join(', ') : ''), riferimenti: rif.map(r => r.nome), motore: 'Claude' }, 200, h);
+      if (c.ok) {
+        const fc = await salvaFilm(env, (jc.content || []).filter(b => b.type === 'text').map(b => b.text).join(''));
+        return risposta({ testo: (fc.testo || 'Non ho una risposta, riprova con altre parole.') + (fc.salvati.length ? '\n\n💾 Salvato: MINI FILM — ' + fc.salvati.join(', ') : ''), riferimenti: rif.map(r => r.nome), motore: 'Claude' }, 200, h);
+      }
+      // 13 dic 2026: se Claude non risponde, invece di dare errore si prova con Google e poi con la riserva
+      erroreClaude = 'Claude: ' + ((jc.error && jc.error.message) || ('errore ' + c.status));
     }
 
     const modello = env.MODELLO || MODELLO_PREDEFINITO;
@@ -608,7 +685,12 @@ Crea il fotogramma successivo:
     const j = await g.json().catch(() => ({}));
     if (!g.ok) {
       const msg = (j.error && j.error.message) || ('Errore di Google ' + g.status);
-      return risposta({ errore: msg }, 502, h);
+      const riserva = await rispostaDiRiserva(env, ZAIA + await schedeArchivio(env) + await memoriaFilm(env) + modo, contents);
+      if (riserva) {
+        const fr = await salvaFilm(env, riserva);
+        return risposta({ testo: fr.testo + (fr.salvati.length ? '\n\n💾 Salvato: MINI FILM — ' + fr.salvati.join(', ') : '') + '\n\n⚠️ Risposta di riserva: Claude e Google in questo momento non rispondono. Le foto non le ho potute guardare. Per le scene importanti riprova più tardi.', riferimenti: rif.map(r => r.nome), motore: 'Riserva' }, 200, h);
+      }
+      return risposta({ errore: (erroreClaude ? erroreClaude + ' — ' : '') + msg }, 502, h);
     }
     const fg = await salvaFilm(env, (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '');
     return risposta({ testo: (fg.testo || 'Non ho una risposta, riprova con altre parole.') + (fg.salvati.length ? '\n\n💾 Salvato: MINI FILM — ' + fg.salvati.join(', ') : ''), riferimenti: rif.map(r => r.nome) }, 200, h);

@@ -16,5 +16,15 @@
   ],
   "kv_namespaces": [
     { "binding": "CASETTA", "id": "826f3f985f2c426f8067b4eeaa31c893" }
+  ],
+  // Database D1: indice per cercare veloce nell'archivio (13 dic 2026)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "zaia-archivio", "database_id": "24ddff64-f993-4248-8567-76bb54702171" }
+  ],
+  // Workers AI: intelligenza di riserva se Claude e Google non rispondono (13 dic 2026)
+  "ai": { "binding": "AI" },
+  // Limite di velocità per chi non è Adelice: 10 richieste al minuto (13 dic 2026)
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "1313", "simple": { "limit": 10, "period": 60 } }
   ]
 }
