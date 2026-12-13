@@ -211,6 +211,17 @@ async function segnaStoria(env, d, h) {
 }
 
 // ---------- Archivio delle foto dei personaggi (solo Adelice): le registri una volta, ZA.IA le usa da sola quando nomini il personaggio ----------
+// 13 dic 2026: gli errori di Google spiegati in italiano semplice (prima arrivavano in inglese)
+function erroreChiaro(j, status) {
+  const m = String((j && j.error && (j.error.message || j.error.status)) || '');
+  if (/API key not valid|API_KEY_INVALID|API key expired/i.test(m)) return 'La chiave di Google non funziona (scaduta o sbagliata): va ricontrollata su Cloudflare, nel segreto GEMINI_KEY di za-ia.';
+  if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m)) return 'Per adesso hai finito la quota gratis di Google. Riprova fra un po\' (la quota si ricarica da sola).';
+  if (status === 503 || /overloaded|UNAVAILABLE/i.test(m)) return 'Google in questo momento è sovraccarico. Riprova fra un minuto.';
+  if (/billing|FAILED_PRECONDITION|paid/i.test(m)) return 'Questa cosa di Google è a pagamento e sulla chiave non è attiva la fatturazione.';
+  if (/SAFETY|blocked|prohibited/i.test(m)) return 'Google ha bloccato la richiesta per le sue regole di sicurezza. Prova a cambiare le parole o la foto.';
+  return 'Google: ' + (m || ('errore ' + status));
+}
+
 function norm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
 function chiaveRif(nome) { return 'rif:' + norm(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
@@ -290,7 +301,7 @@ async function archivioRif(env, d, h) {
         ] }], generationConfig: { temperature: 0.2 } })
       });
       const ja = await ga.json().catch(() => ({}));
-      if (!ga.ok) return risposta({ errore: 'Non riesco ad ascoltare l\'audio: ' + ((ja.error && ja.error.message) || ga.status) }, 502, h);
+      if (!ga.ok) return risposta({ errore: 'Non riesco ad ascoltare l\'audio: ' + erroreChiaro(ja, ga.status) }, 502, h);
       const desc = ((((ja.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('').trim();
       if (desc) voce = desc;
     }
@@ -380,7 +391,7 @@ async function archivio(req, env, d, h) {
     const id = d.id && /^[a-z0-9-]{6,40}$/.test(d.id) ? d.id : Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 6);
     const prima = d.id ? JSON.parse(await env.CASETTA.get('arch:' + id) || '{}') : {};
     const voce = {
-      id, titolo: titolo || testo.split('\n').find(r => r.trim()).slice(0, 80) || 'Senza titolo',
+      id, titolo: titolo || (testo.split('\n').find(r => r.trim()) || '').slice(0, 80) || (file && file.nome) || (prima.titolo) || 'Senza titolo',
       tipo: TIPI_ARCHIVIO.includes(d.tipo) ? d.tipo : (prima.tipo || 'nota'),
       testo, tag: String(d.tag || '').slice(0, 200),
       file: file ? { tipo: file.tipo, nome: file.nome, kb: Math.round(file.base64.length * 0.75 / 1024) } : (prima.file || null),
@@ -517,7 +528,7 @@ async function videoDiretto(req, env, d, h) {
     body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, generation_config: { video_config: { task } }, response_format: { type: 'video', aspect_ratio: (d.formato === '9:16' || d.verticale) ? '9:16' : '16:9', resolution: qualita } })
   });
   const j = await g.json().catch(() => ({}));
-  if (!g.ok) return risposta({ errore: 'Google: ' + ((j.error && j.error.message) || ('errore ' + g.status)) }, 502, h);
+  if (!g.ok) return risposta({ errore: erroreChiaro(j, g.status) }, 502, h);
   const v = trovaVideo(j);
   if (!v) return risposta({ errore: 'Google non ha restituito il video. Riprova o cambia il prompt.' }, 502, h);
   const id = 'video-' + Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 6);
@@ -546,7 +557,7 @@ async function immagineStudio(req, env, d, h) {
     body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ['16:9', '9:16', '1:1'].includes(d.formato) ? d.formato : '16:9' } } })
   });
   const ji = await gi.json().catch(() => ({}));
-  if (!gi.ok) return risposta({ errore: 'Google: ' + ((ji.error && ji.error.message) || ('errore ' + gi.status)) }, 502, h);
+  if (!gi.ok) return risposta({ errore: erroreChiaro(ji, gi.status) }, 502, h);
   const pic = ((((ji.candidates || [])[0] || {}).content || {}).parts || []).find(p => p.inline_data || p.inlineData);
   const im = pic && (pic.inline_data || pic.inlineData);
   if (!im) return risposta({ errore: 'Google non ha creato l\'immagine. Prova a cambiare le parole.' }, 502, h);
@@ -658,7 +669,7 @@ export default {
         })
       });
       const ji = await gi.json().catch(() => ({}));
-      if (!gi.ok) return risposta({ errore: (ji.error && ji.error.message) || ('Errore di Google ' + gi.status) }, 502, h);
+      if (!gi.ok) return risposta({ errore: erroreChiaro(ji, gi.status) }, 502, h);
       const parts = (((ji.candidates || [])[0] || {}).content || {}).parts || [];
       const pic = parts.find(p => p.inline_data || p.inlineData);
       const d = pic && (pic.inline_data || pic.inlineData);
@@ -693,7 +704,7 @@ Crea il fotogramma successivo:
         body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
       });
       const jf = await gf.json().catch(() => ({}));
-      if (!gf.ok) return risposta({ errore: (jf.error && jf.error.message) || ('Errore di Google ' + gf.status) }, 502, h);
+      if (!gf.ok) return risposta({ errore: erroreChiaro(jf, gf.status) }, 502, h);
       const pf = (((jf.candidates || [])[0] || {}).content || {}).parts || [];
       const pic = pf.find(p => p.inline_data || p.inlineData);
       const d = pic && (pic.inline_data || pic.inlineData);
@@ -781,7 +792,7 @@ Crea il fotogramma successivo:
     });
     const j = await g.json().catch(() => ({}));
     if (!g.ok) {
-      const msg = (j.error && j.error.message) || ('Errore di Google ' + g.status);
+      const msg = erroreChiaro(j, g.status);
       const riserva = await rispostaDiRiserva(env, ZAIA + await schedeArchivio(env) + await memoriaFilm(env) + modo, contents);
       if (riserva) {
         const fr = await salvaFilm(env, riserva);

@@ -3373,7 +3373,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
       c.getContext('2d').drawImage(im,0,0,c.width,c.height); var u=c.toDataURL('image/jpeg',.85); ok({url:u,tipo:'image/jpeg',base64:u.split(',')[1]}); };
       im.onerror=ko; im.src=r.result; }; r.onerror=ko; r.readAsDataURL(file); }); }
   function send(){
-    if(busy) return; if(toon){ sendToon(); return; } var t=$('zbIn').value.trim(); if(!t&&!img) return; if(!t) t='Controlla questa immagine.';
+    if(busy) return; if(!cfg){ show(); return; } if(toon){ sendToon(); return; } var t=$('zbIn').value.trim(); if(!t&&!img) return; if(!t) t='Controlla questa immagine.';
     chat.push({ruolo:'io',testo:img?t+'  📎':t}); $('zbIn').value=''; render();
     var wait={ruolo:'zaia',testo:'ZA.IA sta pensando…',err:true}; chat.push(wait); render(); chat.pop(); busy=true;
     var body={messaggi:chat.filter(function(m){return !m.err}).map(function(m){return {ruolo:m.ruolo,testo:m.testo}}),modo:modo,durata:modo==='film'?durata:'',motore:motore};
@@ -3616,7 +3616,9 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   $('zbMioBtn').onclick=function(){ var m=$('zbMio'); m.hidden=!m.hidden; if(!m.hidden){ ['zbStories','zbArch','zbFrame'].forEach(function(id){ if($(id)) $(id).hidden=true; }); cerca(); m.scrollIntoView({block:'start'}); } };
   $('zbMioFile').onchange=function(e){ var f=e.target.files[0]; file=null; if(!f) return;
     if(f.size>70*1024*1024){ $('zbMioMsg').textContent='⚠️ Il file è più di 70 MB: troppo grande per l\'archivio di ZA.IA.'; e.target.value=''; return; }
-    var r=new FileReader(); r.onload=function(){ file={tipo:f.type||'application/octet-stream',nome:f.name,base64:String(r.result).split(',')[1]};
+    /* 13 dic: finché il file non è letto, Salva aspetta (prima si poteva salvare senza il file) */
+    $('zbMioSalva').disabled=true; $('zbMioMsg').textContent='⏳ Leggo il file…';
+    var r=new FileReader(); r.onerror=function(){ $('zbMioSalva').disabled=false; $('zbMioMsg').textContent='⚠️ Non riesco a leggere il file. Riprova.'; }; r.onload=function(){ $('zbMioSalva').disabled=false; file={tipo:f.type||'application/octet-stream',nome:f.name,base64:String(r.result).split(',')[1]};
       if(/^video/.test(f.type)) $('zbMioTipo').value='video'; else if(/^audio/.test(f.type)) $('zbMioTipo').value='audio'; else if(/^image/.test(f.type)) $('zbMioTipo').value='foto';
       if(!$('zbMioTit').value) $('zbMioTit').value=f.name.replace(/\.[^.]+$/,''); $('zbMioMsg').textContent='📎 File pronto.'; }; r.readAsDataURL(f); };
   $('zbMioSalva').onclick=function(){ var go=$('zbMioSalva'), msg=$('zbMioMsg');
