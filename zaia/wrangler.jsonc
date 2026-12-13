@@ -2,7 +2,7 @@
 // Indirizzo: https://za-ia.adelice.workers.dev
 // Comando di deploy in Cloudflare:  npx wrangler deploy -c zaia/wrangler.jsonc
 // Le chiavi (GEMINI_KEY, CODICE) NON stanno qui: stanno nei Segreti del Worker.
-// Ultimo avvio della build: 13 dicembre 2026 (collegato il magazzino R2, codice invariato).
+// Ultimo avvio della build: 13 dicembre 2026 (D1, Workers AI, limite di velocita; build riattivate).
 {
   "name": "za-ia",
   "main": "zaia-cervello.js",
