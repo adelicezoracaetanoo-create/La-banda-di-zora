@@ -841,8 +841,16 @@ body { color: var(--fg); }
             </div>
             <p class="vf-sub" id="vf-motinfo">Flow: crei il prompt, lo copi e lo incolli in Flow. Usa il tuo abbonamento, non paghi altro.</p>
           </div>
-          <div class="vf-btns" id="vf-veobox" hidden>
-            <button type="button" class="vf-b vf-b1" id="vf-veo">🎥 Crea con Veo</button>
+          <div id="vf-veobox" hidden>
+            <label class="vf-lab">Qualità del video (scegli quella che puoi pagare)</label>
+            <div class="vf-chips" id="vf-qualita">
+              <button type="button" class="vf-chip" data-q="360p" data-c="0,19" aria-pressed="true">360p · ~0,19 €</button>
+              <button type="button" class="vf-chip" data-q="720p" data-c="0,56" aria-pressed="false">720p · ~0,56 €</button>
+              <button type="button" class="vf-chip" data-q="1080p" data-c="0,84" aria-pressed="false">1080p · ~0,84 €</button>
+              <button type="button" class="vf-chip" data-q="4k" data-c="1,68" aria-pressed="false">4K · ~1,68 €</button>
+            </div>
+            <p class="vf-sub">Prezzi stimati per 8 secondi. 360p è il più economico ma piccolo; 1080p e 4K sono ingranditi da Google.</p>
+            <div class="vf-btns"><button type="button" class="vf-b vf-b1" id="vf-veo">🎥 Crea con Veo</button></div>
           </div>
           <div class="vf-btns" id="vf-flowbtns">
             <button type="button" class="vf-b vf-b1" id="vf-crea">Crea Prompt</button>
@@ -1936,8 +1944,8 @@ body { color: var(--fg); }
     $('#vf-motinfo').textContent = vm === 'flow'
       ? 'Flow: crei il prompt, lo copi e lo incolli in Flow. Usa il tuo abbonamento, non paghi altro.'
       : (window.zaiaVideoAcceso
-        ? 'Veo: ZA.IA crea il video da sola con la tua chiave Google e lo salva nel Magazzino. Qualità 360p, la più economica. A PAGAMENTO: circa 0,19 € per 8 secondi.'
-        : 'Veo diretto è SPENTO: è a pagamento (360p, la qualità più economica: circa 0,19 € per 8 secondi; la quota gratis non vale per i video). Si accende quando vuoi tu. Per ora usa Flow.');
+        ? 'Veo: ZA.IA crea il video da sola con la tua chiave Google e lo salva nel Magazzino. A PAGAMENTO: scegli la qualità qui sotto, da circa 0,19 € (360p) a 1,68 € (4K) per 8 secondi.'
+        : 'Veo diretto è SPENTO: è a pagamento (da circa 0,19 € a 1,68 € per 8 secondi secondo la qualità; la quota gratis non vale per i video). Si accende quando vuoi tu. Per ora usa Flow.');
     $('#vf-veobox').hidden = vm !== 'veo';
     $('#vf-flowbtns').hidden = vm !== 'flow';
     $('#vf-veo').style.opacity = window.zaiaVideoAcceso ? '' : '.55';
@@ -1955,8 +1963,9 @@ body { color: var(--fg); }
     var p = create(); if (!p) return;
     var cfg = null; try { cfg = JSON.parse(localStorage.getItem('zaiaBrain') || 'null'); } catch (e) {}
     if (!cfg || !cfg.url) { toast('Prima collega ZA.IA con il codice.'); return; }
-    if (!confirm('Creare il video con Veo? Costa circa 0,19 € per 8 secondi (360p).')) return;
-    var body = { azione: 'video', prompt: p };
+    var qb = document.querySelector('#vf-qualita .vf-chip[aria-pressed="true"]'); var q = qb ? qb.getAttribute('data-q') : '360p', qc = qb ? qb.getAttribute('data-c') : '0,19';
+    if (!confirm('Creare il video con Veo in ' + q + '? Costa circa ' + qc + ' € per 8 secondi.')) return;
+    var body = { azione: 'video', prompt: p, qualita: q };
     var src = $('#vf-preview').src || '';
     if (!$('#vf-preview').hidden && src.indexOf('base64,') > -1) body.immagine = { tipo: (src.match(/^data:([^;]+)/) || [])[1] || 'image/jpeg', base64: src.split('base64,')[1] };
     var btn = $('#vf-veo');
@@ -1978,6 +1987,9 @@ body { color: var(--fg); }
       .then(function () { btn.disabled = false; btn.textContent = '🎥 Crea con Veo'; });
     }
     vai(false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#vf-qualita .vf-chip'), function (b) {
+    b.addEventListener('click', function () { Array.prototype.forEach.call(document.querySelectorAll('#vf-qualita .vf-chip'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); });
   });
   vmInfo();
 })();

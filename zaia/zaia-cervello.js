@@ -493,7 +493,10 @@ async function videoDiretto(req, env, d, h) {
   const mese = new Date().toISOString().slice(0, 7), kSpesa = 'spesa-video:' + mese;
   const spesa = parseInt(await env.CASETTA.get(kSpesa) || '0', 10); // centesimi
   const tetto = Math.round(parseFloat(env.VIDEO_TETTO_EURO || '10') * 100);
-  const costo = (env.VIDEO_QUALITA === '720p') ? 56 : 19; // 360p: circa 0,023 $ al secondo x 8 secondi
+  // qualità scelta da Adelice nell'app (13 dic): costo stimato per 8 secondi, in centesimi
+  const COSTI = { '360p': 19, '720p': 56, '1080p': 84, '4k': 168 };
+  const qualita = COSTI[d.qualita] ? d.qualita : (COSTI[env.VIDEO_QUALITA] ? env.VIDEO_QUALITA : '360p');
+  const costo = COSTI[qualita];
   if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Un altro video costa circa ${(costo / 100).toFixed(2)} €. Decidi tu se continuare.` }, 402, h);
   const input = [{ type: 'text', text: prompt }];
   if (d.immagine && d.immagine.base64) {
@@ -503,7 +506,7 @@ async function videoDiretto(req, env, d, h) {
   const g = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-    body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, response_format: { type: 'video', aspect_ratio: d.verticale ? '9:16' : '16:9', resolution: env.VIDEO_QUALITA || '360p' } })
+    body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, response_format: { type: 'video', aspect_ratio: d.verticale ? '9:16' : '16:9', resolution: qualita } })
   });
   const j = await g.json().catch(() => ({}));
   if (!g.ok) return risposta({ errore: 'Google: ' + ((j.error && j.error.message) || ('errore ' + g.status)) }, 502, h);
