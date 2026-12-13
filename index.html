@@ -707,6 +707,15 @@ body { color: var(--fg); }
               <button type="button" data-durata="5 minuti">5 minuti</button>
               <button type="button" data-q="Continuiamo il mini film: ">▶️ Continua un mini film</button>
             </div>
+            <!-- 13 dic 2026: Chi lavora per ZA.IA (scelta di Adelice) -->
+            <div class="zbhint" style="color:#ffe27a;font-weight:700;margin:6px 0 4px">Chi lavora per ZA.IA?</div>
+            <div class="zbquick" id="zbMotori">
+              <button type="button" data-motore="">⚙️ Automatico</button>
+              <button type="button" data-motore="google">✨ Gemini · gratis nella quota</button>
+              <button type="button" data-motore="riserva">☁️ Cloudflare · gratis</button>
+              <button type="button" data-motore="claude">🧠 Claude · da attivare</button>
+            </div>
+            <p class="zbhint" id="zbMotInfo" style="font-size:12.5px"></p>
             <div class="zbquick">
               <button type="button" data-q="Scrivimi una scena da 8 secondi della Banda di Zora. Idea: ">✍️ Scena 8 secondi</button>
               <button type="button" data-q="Continua la scena: scrivi la scena successiva da 8 secondi che parte esattamente dall'ultimo fotogramma della scena prima (te lo allego, oppure è la scena qui sopra nella chat). Come continua: " data-img="1">➡️ Continua la scena</button>
@@ -823,7 +832,19 @@ body { color: var(--fg); }
               </select>
             </div>
           </div>
-          <div class="vf-btns">
+          <!-- 13 dic 2026: con cosa creo il video? Flow (abbonamento) oppure Veo diretto (a pagamento, spento finché non lo accendi) -->
+          <div>
+            <label class="vf-lab">Con cosa creo il video?</label>
+            <div class="vf-chips" id="vf-motore">
+              <button type="button" class="vf-chip" data-vm="flow" aria-pressed="true">🎬 Flow · col tuo abbonamento</button>
+              <button type="button" class="vf-chip" data-vm="veo" aria-pressed="false">🎥 Veo · Google diretto</button>
+            </div>
+            <p class="vf-sub" id="vf-motinfo">Flow: crei il prompt, lo copi e lo incolli in Flow. Usa il tuo abbonamento, non paghi altro.</p>
+          </div>
+          <div class="vf-btns" id="vf-veobox" hidden>
+            <button type="button" class="vf-b vf-b1" id="vf-veo">🎥 Crea con Veo</button>
+          </div>
+          <div class="vf-btns" id="vf-flowbtns">
             <button type="button" class="vf-b vf-b1" id="vf-crea">Crea Prompt</button>
             <button type="button" class="vf-b vf-b2" id="vf-apri">Copia &amp; Apri Flow</button>
           </div>
@@ -1908,6 +1929,57 @@ body { color: var(--fg); }
       toast(!ok ? 'Copia non riuscita: usa il pulsante Copia' : (w ? 'Copiato! Ora incolla in Flow' : 'Copiato! Apri Flow a mano'));
     });
   });
+
+  /* 13 dic 2026: scelta Flow / Veo. Veo diretto e' a pagamento (circa 0,07 $ al secondo) e resta SPENTO finche' Adelice non lo accende su Cloudflare. */
+  var vm = 'flow';
+  function vmInfo() {
+    $('#vf-motinfo').textContent = vm === 'flow'
+      ? 'Flow: crei il prompt, lo copi e lo incolli in Flow. Usa il tuo abbonamento, non paghi altro.'
+      : (window.zaiaVideoAcceso
+        ? 'Veo: ZA.IA crea il video da sola con la tua chiave Google e lo salva nel Magazzino. A PAGAMENTO: circa 0,07 dollari al secondo (8 secondi = circa 0,60 $).'
+        : 'Veo diretto è SPENTO: è a pagamento (circa 0,07 dollari al secondo, la quota gratis non vale per i video). Si accende quando vuoi tu. Per ora usa Flow.');
+    $('#vf-veobox').hidden = vm !== 'veo';
+    $('#vf-flowbtns').hidden = vm !== 'flow';
+    $('#vf-veo').style.opacity = window.zaiaVideoAcceso ? '' : '.55';
+  }
+  window.zaiaVideoAggiorna = vmInfo;
+  Array.prototype.forEach.call(document.querySelectorAll('#vf-motore .vf-chip'), function (b) {
+    b.addEventListener('click', function () {
+      vm = b.getAttribute('data-vm');
+      Array.prototype.forEach.call(document.querySelectorAll('#vf-motore .vf-chip'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      vmInfo();
+    });
+  });
+  $('#vf-veo').addEventListener('click', function () {
+    if (!window.zaiaVideoAcceso) { toast('Veo è spento (a pagamento). Usa Flow.'); return; }
+    var p = create(); if (!p) return;
+    var cfg = null; try { cfg = JSON.parse(localStorage.getItem('zaiaBrain') || 'null'); } catch (e) {}
+    if (!cfg || !cfg.url) { toast('Prima collega ZA.IA con il codice.'); return; }
+    if (!confirm('Creare il video con Veo? Costa circa 0,60 dollari per 8 secondi.')) return;
+    var body = { azione: 'video', prompt: p };
+    var src = $('#vf-preview').src || '';
+    if (!$('#vf-preview').hidden && src.indexOf('base64,') > -1) body.immagine = { tipo: (src.match(/^data:([^;]+)/) || [])[1] || 'image/jpeg', base64: src.split('base64,')[1] };
+    var btn = $('#vf-veo');
+    function vai(oltre) {
+    if (oltre) body.oltre = true;
+    btn.disabled = true; btn.textContent = '⏳ Veo sta creando… (1-2 minuti)';
+    fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ZAIA-Codice': cfg.code }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { errore: 'Risposta non valida (' + r.status + ')' }; }); })
+      .then(function (j) {
+        /* tetto di spesa raggiunto: ZA.IA si ferma e decide Adelice */
+        if (j.limite) { btn.disabled = false; btn.textContent = '🎥 Crea con Veo'; if (confirm(j.errore + '\n\nVuoi continuare lo stesso?')) setTimeout(function () { vai(true); }, 50); else toast('Fermato. Puoi usare Flow col tuo abbonamento.'); return; }
+        if (j.errore) { toast('⚠️ ' + j.errore); return; }
+        if (j.spesa != null) $('#vf-motinfo').textContent = 'Veo questo mese: circa ' + j.spesa.toFixed(2) + ' € su ' + j.tetto.toFixed(2) + ' € di tetto.';
+        var out = $('#vf-output'); out.textContent = '';
+        var v = document.createElement('video'); v.src = j.url; v.controls = true; v.playsInline = true; v.style.cssText = 'width:100%;border-radius:12px;margin-top:8px';
+        out.appendChild(v); $('#vf-outwrap').hidden = false; toast('Video pronto! È salvato anche nell\'archivio di ZA.IA.');
+      })
+      .catch(function () { toast('Non riesco a raggiungere ZA.IA. Controlla internet.'); })
+      .then(function () { btn.disabled = false; btn.textContent = '🎥 Crea con Veo'; });
+    }
+    vai(false);
+  });
+  vmInfo();
 })();
 </script>
 <script>window.ZGUIDE={};</script>
@@ -3291,7 +3363,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
     if(busy) return; if(toon){ sendToon(); return; } var t=$('zbIn').value.trim(); if(!t&&!img) return; if(!t) t='Controlla questa immagine.';
     chat.push({ruolo:'io',testo:img?t+'  📎':t}); $('zbIn').value=''; render();
     var wait={ruolo:'zaia',testo:'ZA.IA sta pensando…',err:true}; chat.push(wait); render(); chat.pop(); busy=true;
-    var body={messaggi:chat.filter(function(m){return !m.err}).map(function(m){return {ruolo:m.ruolo,testo:m.testo}}),modo:modo,durata:modo==='film'?durata:''};
+    var body={messaggi:chat.filter(function(m){return !m.err}).map(function(m){return {ruolo:m.ruolo,testo:m.testo}}),modo:modo,durata:modo==='film'?durata:'',motore:motore};
     if(img) body.immagine={tipo:img.tipo,base64:img.base64};
     fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify(body)})
       .then(function(r){return r.json().catch(function(){return {errore:'Risposta non valida ('+r.status+')'}})})
@@ -3317,6 +3389,18 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   Array.prototype.forEach.call(document.querySelectorAll('#zbModi button'),function(b){ b.onclick=function(){ var m=b.getAttribute('data-modo'); setModo(modo===m?'':m, m==='film'?durata:''); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#zbDurate button[data-durata]'),function(b){ b.onclick=function(){ setModo('film',b.getAttribute('data-durata')); $('zbIn').focus(); }; });
   setModo(modo,durata);
+  /* 13 dic 2026: Chi lavora per ZA.IA. Claude resta spento finché non c'è la sua chiave su Cloudflare. */
+  var motore=''; try{ motore=localStorage.getItem('zaiaMotore')||''; }catch(e){}
+  var acceso={google:true,riserva:true,claude:false};
+  var MOTINFO={'':'Automatico: Claude se è acceso, altrimenti Gemini; se Google non risponde entra la riserva di Cloudflare.',google:'Gemini (Google): gratis nella quota della tua chiave. Guarda anche le foto.',riserva:'Cloudflare: gratis, ma legge solo il testo (non guarda le foto). Utile se Google non risponde.',claude:'Claude: si accende quando metti la chiave di Claude (ANTHROPIC_KEY) su Cloudflare. È a pagamento.'};
+  function setMotore(m){ if(m==='claude'&&!acceso.claude){ $('zbMotInfo').textContent='🧠 Claude è da attivare: serve la chiave di Claude (a pagamento) nei segreti di za-ia su Cloudflare. Quando c\'è, questo tasto si accende da solo.'; return; }
+    motore=m; try{localStorage.setItem('zaiaMotore',m)}catch(e){}
+    Array.prototype.forEach.call(document.querySelectorAll('#zbMotori button'),function(b){ var k=b.getAttribute('data-motore'); b.classList.toggle('on',k===motore); b.style.opacity=(k==='claude'&&!acceso.claude)?'.55':''; });
+    $('zbMotInfo').textContent=MOTINFO[motore]||''; }
+  Array.prototype.forEach.call(document.querySelectorAll('#zbMotori button'),function(b){ b.onclick=function(){ setMotore(b.getAttribute('data-motore')); }; });
+  setMotore(motore==='claude'?'':motore);
+  if(cfg) fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':cfg.code},body:JSON.stringify({azione:'motori'})}).then(function(r){return r.json()}).then(function(j){ if(!j||j.errore) return; acceso.claude=!!j.claude; acceso.riserva=!!j.riserva; acceso.google=!!j.google;
+    var bc=document.querySelector('#zbMotori button[data-motore="claude"]'); if(bc) bc.textContent=acceso.claude?'🧠 Claude · acceso':'🧠 Claude · da attivare'; window.zaiaVideoAcceso=!!j.video; if(window.zaiaVideoAggiorna) zaiaVideoAggiorna(); setMotore(motore); }).catch(function(){});
   $('zbFile').onchange=function(e){ var f=e.target.files[0]; e.target.value=''; if(!f) return; shrink(f).then(function(x){ img=x; $('zbImg').src=x.url; $('zbImgWrap').hidden=false; if(window.zaiaStrip) zaiaStrip.add(x.url,'Foto'); }); };
   $('zbImgX').onclick=function(){ img=null; $('zbImgWrap').hidden=true; };
   window.zaiaUsaImmagine=function(x){ img=x; $('zbImg').src=x.url; $('zbImgWrap').hidden=false; };

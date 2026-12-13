@@ -473,6 +473,51 @@ async function indicePronto(env) {
   await env.CASETTA.put('d1:indice-pronto', new Date().toISOString());
 }
 
+// ---- Video diretto con Google (aggiunto il 13 dic 2026) — SPENTO finché Adelice non lo accende ----
+// Si accende mettendo la variabile VIDEO_DIRETTO = si su Cloudflare. È A PAGAMENTO (non c'è parte gratis):
+// circa 0,07 dollari al secondo a 720p. Il video finito va nel Magazzino e ZA.IA ne dà il link.
+const MODELLO_VIDEO = 'gemini-omni-1.2-flash';
+function trovaVideo(o) {
+  if (!o || typeof o !== 'object') return null;
+  if (typeof o.data === 'string' && /^video\//.test(o.mime_type || o.mimeType || '')) return o;
+  for (const k in o) { const r = trovaVideo(o[k]); if (r) return r; }
+  return null;
+}
+async function videoDiretto(req, env, d, h) {
+  if (env.VIDEO_DIRETTO !== 'si') return risposta({ errore: 'Il video diretto con Google è SPENTO (è a pagamento: circa 0,07 dollari al secondo). Per ora usa Flow con il tuo abbonamento. Si accende quando vuoi tu.' }, 403, h);
+  if (!env.MAGAZZINO) return risposta({ errore: 'Manca il Magazzino R2 per salvare il video.' }, 503, h);
+  const prompt = String(d.prompt || '').trim().slice(0, 4000);
+  if (!prompt) return risposta({ errore: 'Scrivi prima il prompt della scena.' }, 400, h);
+  // Tetto di spesa al mese (Adelice: 10-15 euro al mese per i suoi video). Arrivata al tetto ZA.IA si FERMA
+  // e chiede: continua solo se Adelice dice di sì (oltre = true). Stima: 8 secondi a 720p = circa 0,56 euro.
+  const mese = new Date().toISOString().slice(0, 7), kSpesa = 'spesa-video:' + mese;
+  const spesa = parseInt(await env.CASETTA.get(kSpesa) || '0', 10); // centesimi
+  const tetto = Math.round(parseFloat(env.VIDEO_TETTO_EURO || '10') * 100);
+  const costo = 56;
+  if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Un altro video costa circa 0,56 €. Decidi tu se continuare.` }, 402, h);
+  const input = [{ type: 'text', text: prompt }];
+  if (d.immagine && d.immagine.base64) {
+    if (d.immagine.base64.length > 7e6) return risposta({ errore: 'La foto è troppo grande.' }, 400, h);
+    input.push({ type: 'image', data: d.immagine.base64, mime_type: d.immagine.tipo || 'image/jpeg' });
+  }
+  const g = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, response_format: { type: 'video', aspect_ratio: d.verticale ? '9:16' : '16:9', resolution: '720p' } })
+  });
+  const j = await g.json().catch(() => ({}));
+  if (!g.ok) return risposta({ errore: 'Google: ' + ((j.error && j.error.message) || ('errore ' + g.status)) }, 502, h);
+  const v = trovaVideo(j);
+  if (!v) return risposta({ errore: 'Google non ha restituito il video. Riprova o cambia il prompt.' }, 502, h);
+  const id = 'video-' + Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 6);
+  await env.MAGAZZINO.put('archivio/' + id, base64InByte(v.data), { httpMetadata: { contentType: v.mime_type || v.mimeType || 'video/mp4' } });
+  const voce = { id, titolo: ('Video: ' + prompt).slice(0, 80), tipo: 'video', testo: prompt, tag: 'video diretto', file: { tipo: 'video/mp4', nome: id + '.mp4', kb: Math.round(v.data.length * 0.75 / 1024), r2: true }, data: new Date().toISOString(), aggiornato: new Date().toISOString() };
+  await env.CASETTA.put('arch:' + id, JSON.stringify(voce), { metadata: { titolo: voce.titolo, tipo: 'video' } });
+  await indiceSalva(env, voce);
+  await env.CASETTA.put(kSpesa, String(spesa + costo), { expirationTtl: 60 * 60 * 24 * 400 });
+  return risposta({ ok: true, spesa: (spesa + costo) / 100, tetto: tetto / 100, url: new URL(req.url).origin + '/archivio/' + id + '?k=' + await firma(env, id), voce }, 200, h);
+}
+
 // ---- Intelligenza di riserva: Workers AI (aggiunto il 13 dic 2026) ----
 // Si usa SOLO se Claude e Google non rispondono, così Adelice non resta mai senza risposta.
 const MODELLO_RISERVA = '@cf/meta/llama-4-scout-17b-16e-instruct';
@@ -542,6 +587,10 @@ export default {
       if (dati.azione === 'storia') return mandaStoria(req, env, dati, h);
       return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
     }
+    // 13 dic 2026: quali intelligenze sono accese (per la casella "Chi lavora per ZA.IA")
+    if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: env.VIDEO_DIRETTO === 'si' && !!env.MAGAZZINO,
+      spesaVideo: parseInt(await env.CASETTA.get('spesa-video:' + new Date().toISOString().slice(0, 7)) || '0', 10) / 100, tettoVideo: parseFloat(env.VIDEO_TETTO_EURO || '10') }, 200, h);
+    if (dati.azione === 'video') return videoDiretto(req, env, dati, h);
     if (dati.azione === 'storie') return elencoStorie(env, dati, h);
     if (dati.azione === 'film_elenco') return risposta({ film: await elencoFilm(env) }, 200, h);
     if (dati.azione === 'film_cancella') { if (env.CASETTA) await env.CASETTA.delete(chiaveFilm(dati.titolo)); return risposta({ ok: true }, 200, h); }
@@ -643,8 +692,18 @@ Crea il fotogramma successivo:
 
     // Se c'è la chiave di Claude (segreto ANTHROPIC_KEY), a scrivere e pensare è Claude; altrimenti Gemini.
     // Le immagini (cartoni, fotogrammi) e i controlli della Casetta restano con Google.
+    // 13 dic 2026: Adelice sceglie nell'app CHI lavora (casella "Chi lavora per ZA.IA").
+    // '' = automatico (come prima), 'google' = Gemini, 'claude' = Claude (solo se c'è la chiave), 'riserva' = Cloudflare.
+    const motore = String(dati.motore || '');
+    if (motore === 'claude' && !env.ANTHROPIC_KEY) return risposta({ errore: 'Claude non è ancora acceso dentro ZA.IA: si accende quando metti la chiave di Claude (ANTHROPIC_KEY) nei segreti di za-ia su Cloudflare. Per ora scegli Gemini.' }, 400, h);
+    if (motore === 'riserva') {
+      const t = await rispostaDiRiserva(env, ZAIA + await schedeArchivio(env) + await memoriaFilm(env) + modo, contents);
+      if (!t) return risposta({ errore: 'La riserva di Cloudflare non risponde in questo momento. Prova con Gemini.' }, 502, h);
+      const fr = await salvaFilm(env, t);
+      return risposta({ testo: fr.testo + (fr.salvati.length ? '\n\n💾 Salvato: MINI FILM — ' + fr.salvati.join(', ') : '') + (dati.immagine ? '\n\n⚠️ La riserva di Cloudflare legge solo il testo: la foto non l\'ha guardata.' : ''), riferimenti: rif.map(r => r.nome), motore: 'Riserva' }, 200, h);
+    }
     let erroreClaude = '';
-    if (env.ANTHROPIC_KEY) {
+    if (env.ANTHROPIC_KEY && motore !== 'google') {
       const sistema = ZAIA + await schedeArchivio(env) + await memoriaFilm(env) + modo;
       const conv = [];
       contents.forEach(c => {
