@@ -1936,8 +1936,8 @@ body { color: var(--fg); }
     $('#vf-motinfo').textContent = vm === 'flow'
       ? 'Flow: crei il prompt, lo copi e lo incolli in Flow. Usa il tuo abbonamento, non paghi altro.'
       : (window.zaiaVideoAcceso
-        ? 'Veo: ZA.IA crea il video da sola con la tua chiave Google e lo salva nel Magazzino. A PAGAMENTO: circa 0,07 dollari al secondo (8 secondi = circa 0,60 $).'
-        : 'Veo diretto è SPENTO: è a pagamento (circa 0,07 dollari al secondo, la quota gratis non vale per i video). Si accende quando vuoi tu. Per ora usa Flow.');
+        ? 'Veo: ZA.IA crea il video da sola con la tua chiave Google e lo salva nel Magazzino. Qualità 360p, la più economica. A PAGAMENTO: circa 0,19 € per 8 secondi.'
+        : 'Veo diretto è SPENTO: è a pagamento (360p, la qualità più economica: circa 0,19 € per 8 secondi; la quota gratis non vale per i video). Si accende quando vuoi tu. Per ora usa Flow.');
     $('#vf-veobox').hidden = vm !== 'veo';
     $('#vf-flowbtns').hidden = vm !== 'flow';
     $('#vf-veo').style.opacity = window.zaiaVideoAcceso ? '' : '.55';
@@ -1955,7 +1955,7 @@ body { color: var(--fg); }
     var p = create(); if (!p) return;
     var cfg = null; try { cfg = JSON.parse(localStorage.getItem('zaiaBrain') || 'null'); } catch (e) {}
     if (!cfg || !cfg.url) { toast('Prima collega ZA.IA con il codice.'); return; }
-    if (!confirm('Creare il video con Veo? Costa circa 0,60 dollari per 8 secondi.')) return;
+    if (!confirm('Creare il video con Veo? Costa circa 0,19 € per 8 secondi (360p).')) return;
     var body = { azione: 'video', prompt: p };
     var src = $('#vf-preview').src || '';
     if (!$('#vf-preview').hidden && src.indexOf('base64,') > -1) body.immagine = { tipo: (src.match(/^data:([^;]+)/) || [])[1] || 'image/jpeg', base64: src.split('base64,')[1] };

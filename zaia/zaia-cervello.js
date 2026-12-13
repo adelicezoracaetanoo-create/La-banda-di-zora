@@ -475,7 +475,7 @@ async function indicePronto(env) {
 
 // ---- Video diretto con Google (aggiunto il 13 dic 2026) — SPENTO finché Adelice non lo accende ----
 // Si accende mettendo la variabile VIDEO_DIRETTO = si su Cloudflare. È A PAGAMENTO (non c'è parte gratis):
-// circa 0,07 dollari al secondo a 720p. Il video finito va nel Magazzino e ZA.IA ne dà il link.
+// a 360p (scelto da Adelice il 13 dic: il piu' economico) circa 0,023 dollari al secondo, a 720p circa 0,07. Il video finito va nel Magazzino e ZA.IA ne dà il link.
 const MODELLO_VIDEO = 'gemini-omni-1.2-flash';
 function trovaVideo(o) {
   if (!o || typeof o !== 'object') return null;
@@ -484,17 +484,17 @@ function trovaVideo(o) {
   return null;
 }
 async function videoDiretto(req, env, d, h) {
-  if (env.VIDEO_DIRETTO !== 'si') return risposta({ errore: 'Il video diretto con Google è SPENTO (è a pagamento: circa 0,07 dollari al secondo). Per ora usa Flow con il tuo abbonamento. Si accende quando vuoi tu.' }, 403, h);
+  if (env.VIDEO_DIRETTO !== 'si') return risposta({ errore: 'Il video diretto con Google è SPENTO (è a pagamento: circa 0,19 € per 8 secondi a 360p). Per ora usa Flow con il tuo abbonamento. Si accende quando vuoi tu.' }, 403, h);
   if (!env.MAGAZZINO) return risposta({ errore: 'Manca il Magazzino R2 per salvare il video.' }, 503, h);
   const prompt = String(d.prompt || '').trim().slice(0, 4000);
   if (!prompt) return risposta({ errore: 'Scrivi prima il prompt della scena.' }, 400, h);
   // Tetto di spesa al mese (Adelice: 10-15 euro al mese per i suoi video). Arrivata al tetto ZA.IA si FERMA
-  // e chiede: continua solo se Adelice dice di sì (oltre = true). Stima: 8 secondi a 720p = circa 0,56 euro.
+  // e chiede: continua solo se Adelice dice di sì (oltre = true). Stima: 8 secondi a 360p = circa 0,19 euro (a 720p circa 0,56).
   const mese = new Date().toISOString().slice(0, 7), kSpesa = 'spesa-video:' + mese;
   const spesa = parseInt(await env.CASETTA.get(kSpesa) || '0', 10); // centesimi
   const tetto = Math.round(parseFloat(env.VIDEO_TETTO_EURO || '10') * 100);
-  const costo = 56;
-  if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Un altro video costa circa 0,56 €. Decidi tu se continuare.` }, 402, h);
+  const costo = (env.VIDEO_QUALITA === '720p') ? 56 : 19; // 360p: circa 0,023 $ al secondo x 8 secondi
+  if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Un altro video costa circa ${(costo / 100).toFixed(2)} €. Decidi tu se continuare.` }, 402, h);
   const input = [{ type: 'text', text: prompt }];
   if (d.immagine && d.immagine.base64) {
     if (d.immagine.base64.length > 7e6) return risposta({ errore: 'La foto è troppo grande.' }, 400, h);
@@ -503,7 +503,7 @@ async function videoDiretto(req, env, d, h) {
   const g = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-    body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, response_format: { type: 'video', aspect_ratio: d.verticale ? '9:16' : '16:9', resolution: '720p' } })
+    body: JSON.stringify({ model: env.MODELLO_VIDEO || MODELLO_VIDEO, input, response_format: { type: 'video', aspect_ratio: d.verticale ? '9:16' : '16:9', resolution: env.VIDEO_QUALITA || '360p' } })
   });
   const j = await g.json().catch(() => ({}));
   if (!g.ok) return risposta({ errore: 'Google: ' + ((j.error && j.error.message) || ('errore ' + g.status)) }, 502, h);
