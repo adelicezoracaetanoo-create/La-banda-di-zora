@@ -4608,14 +4608,28 @@ body.zreading #back{opacity:0!important}
 .portaBtn{width:100px!important;height:118px!important;margin-left:-50px!important;bottom:calc(5% + env(safe-area-inset-bottom,0px))!important}
 /* 14 dicembre: icone in alto e in basso un po' piu' grandi */
 .top .bar .logoZ,.top.zsmall .bar .logoZ{width:68px!important;height:68px!important}
-.top .zbtn,.top.zsmall .zbtn{width:62px!important;height:62px!important}
-.top .zbtn.zlang,.top.zsmall .zbtn.zlang{width:72px!important}
+.top .zbtn,.top.zsmall .zbtn{width:66px!important;height:64px!important}
+.top .zbtn.zlang,.top.zsmall .zbtn.zlang{width:80px!important}
 .top .zbtn svg,.top.zsmall .zbtn svg{width:30px!important;height:30px!important}
-.top .zbtn span,.top.zsmall .zbtn span,.zbtn.zlang span{font-size:13px!important}
+.top .zbtn span,.top.zsmall .zbtn span,.zbtn.zlang span{font-size:15px!important;font-weight:800!important}
 .tabs .tab{width:96px!important;min-height:60px!important;font-size:15px!important}
 .tabs .tab svg{width:28px!important;height:28px!important}
-.tabs .tab.zsettings{width:64px!important}
-.tabs .tab.zsettings svg{width:32px!important;height:32px!important}
+.tabs .tab.zsettings{width:56px!important}
+.tabs .tab.zsettings svg{width:26px!important;height:26px!important}
+/* pagine da leggere e voci del Menu un po' piu' grandi */
+.sheet.zread .sheet-head h2{font-size:32px!important}
+.sheet.zread .inner h3{font-size:24px!important}
+.sheet.zread .inner,.sheet.zread .inner p,.sheet.zread .inner li,.sheet.zread .inner .small{font-size:21px!important}
+.zmitem{font-size:26px!important;min-height:80px!important}
+.zmitem small{font-size:17px!important}
+.zmitem .zi{font-size:32px!important}
+/* striscia Musica della home: play grande con la scritta PLAY */
+#feedSongList .song{min-height:96px}
+#feedSongList .song .play{width:auto!important;height:64px!important;min-width:64px;padding:0 26px 0 20px!important;border-radius:999px!important;display:inline-flex!important;align-items:center;gap:10px}
+#feedSongList .song .play svg{width:30px!important;height:30px!important}
+#feedSongList .song .play::after{font:800 22px var(--f-display,inherit);letter-spacing:2px;color:#2a1f00}
+#feedSongList .song .play[aria-label="Play"]::after{content:"PLAY"}
+#feedSongList .song .play[aria-label="Pausa"]::after{content:"PAUSA"}
 .portaBtn::after{content:"PLAY";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;font-family:var(--f-display,inherit);font-size:22px;font-weight:700;letter-spacing:3px;white-space:nowrap;color:#ffe08a;text-shadow:0 0 10px rgba(255,201,51,.9),0 2px 4px rgba(0,0,0,.7);pointer-events:none}
 </style>
 </body></html>
