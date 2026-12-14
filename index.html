@@ -4220,13 +4220,15 @@ body.zreading #back{opacity:0!important}
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var S={tipo:'video',motore:'flow',formato:'9:16',qualita:'360p',modo:'testo',quantita:'1',estendi:null};
+  var S={tipo:'video',motore:'flow',formato:'16:9',qualita:'360p',modo:'testo',quantita:'1',estendi:null};
   try{var sv=JSON.parse(localStorage.getItem('zaiaStudio')||'null'); if(sv) for(var k in sv) if(k!=='estendi') S[k]=sv[k];}catch(e){}
+  /* 14 dic 2026: per la TV il formato principale è 16:9 (scelta di Adelice), una volta sola anche sul telefono che aveva 9:16 */
+  try{ if(!localStorage.getItem('zaiaFormatoTV')){ S.formato='16:9'; localStorage.setItem('zaiaFormatoTV','1'); } }catch(e){}
   var foto=[], acceso=false;
   var OPZ={
     tipo:{t:'Cosa crei',v:[['video','🎬 Video','8 secondi, si può allungare'],['immagine','🖼️ Immagine','quadrata 1:1 di base'],['cartone','🐾 Foto → Cartone','trasforma la tua foto']]},
     motore:{t:'Con cosa',v:[['flow','🎬 Flow','col tuo abbonamento: copia il prompt e apre Flow'],['veo','🎥 Veo diretto','ZA.IA lo crea da sola · a pagamento']]},
-    formato:{t:'Formato',v:[['1:1','⬜ Quadrato 1:1','immagini di base'],['16:9','🖥️ Orizzontale 16:9','come la TV'],['9:16','📱 Verticale 9:16','schermo intero sul telefono · video di base']]},
+    formato:{t:'Formato',v:[['1:1','⬜ Quadrato 1:1','immagini di base'],['16:9','📺 TV 16:9','orizzontale, schermo intero su TV e tablet · principale'],['9:16','📱 Verticale 9:16','schermo intero sul telefono (TikTok, storie)']]},
     qualita:{t:'Qualità video (Veo)',v:[['360p','360p','~0,19 € · più economico'],['720p','720p','~0,56 €'],['1080p','1080p','~0,84 €'],['4k','4K','~1,68 €']]},
     quantita:{t:'Quanti ne creo',v:[['1','x1','uno alla volta'],['2','x2','due versioni da scegliere'],['4','x4','quattro versioni (costa 4 volte)']]},
     modo:{t:'Come parte il video',v:[['testo','✍️ Da testo','solo le parole'],['foto','📷 Da foto','la prima foto diventa il primo fotogramma'],['ingredienti','🧩 Ingredienti','fino a 3 foto: personaggi e luoghi da copiare']]}
@@ -4235,7 +4237,7 @@ body.zreading #back{opacity:0!important}
   function nome(k){var o=OPZ[k].v.filter(function(x){return x[0]===S[k]})[0];return o?o[1]:''}
   function salva(){try{var c={};for(var k in S) if(k!=='estendi') c[k]=S[k]; localStorage.setItem('zaiaStudio',JSON.stringify(c))}catch(e){}}
   function aggiorna(){
-    if(S.tipo==='video'&&S.formato==='1:1') S.formato='9:16';
+    if(S.tipo==='video'&&S.formato==='1:1') S.formato='16:9';
     $('zp-tipo').textContent=nome('tipo');
     $('zp-motore').textContent=nome('motore'); $('zp-motore').hidden=S.tipo!=='video';
     $('zp-formato').textContent=nome('formato').replace(/ \d+:\d+/,'')+' '+S.formato; $('zp-formato').hidden=S.tipo==='cartone';
@@ -4252,7 +4254,7 @@ body.zreading #back{opacity:0!important}
   function apriSet(k){
     var o=OPZ[k], box=$('zst-set'); box.innerHTML='<h4>'+o.t+'</h4><div class="op"></div><button type="button" class="chiudi">Fatto</button>';
     o.v.forEach(function(x){ if(k==='formato'&&x[0]==='1:1'&&S.tipo!=='immagine') return; var b=document.createElement('button'); b.type='button'; b.className=S[k]===x[0]?'on':''; b.innerHTML=x[1]+'<small>'+x[2]+'</small>';
-      b.onclick=function(){ S[k]=x[0]; if(k==='tipo'&&x[0]==='immagine') S.formato='1:1'; if(k==='tipo'&&x[0]==='video') S.formato='9:16'; if(k==='modo'||k==='tipo') S.estendi=null; aggiorna(); apriSet(k); }; box.querySelector('.op').appendChild(b); });
+      b.onclick=function(){ S[k]=x[0]; if(k==='tipo'&&x[0]==='immagine') S.formato='1:1'; if(k==='tipo'&&x[0]==='video') S.formato='16:9'; if(k==='modo'||k==='tipo') S.estendi=null; aggiorna(); apriSet(k); }; box.querySelector('.op').appendChild(b); });
     box.querySelector('.chiudi').onclick=function(){box.hidden=true}; box.hidden=false;
   }
   Array.prototype.forEach.call(document.querySelectorAll('#zstudio [data-apri]'),function(b){b.onclick=function(){apriSet(b.getAttribute('data-apri'))}});
