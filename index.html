@@ -689,6 +689,16 @@ body { color: var(--fg); }
           </div>
           <div id="zbChat" hidden>
             <div class="zbtop"><button type="button" id="zbFull">⛶ Schermo intero</button></div>
+            <!-- 14 dic 2026: il quadro grande per caricare le foto, la prima cosa che si vede (scelta di Adelice). La graffetta resta. -->
+            <label class="zbbig" for="zbFile" id="zbBig">
+              <img id="zbBigImg" alt="Foto caricata" hidden>
+              <span class="zbbig-ph" id="zbBigPh">
+                <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>
+                <b>Tocca qui per caricare la foto</b>
+                <small>La foto va subito a ZA.IA</small>
+              </span>
+              <span class="zbbig-cambia" id="zbBigCambia" hidden>Tocca per cambiare foto</span>
+            </label>
             <div class="zbstripwrap">
               <div class="zbhint" style="color:#ffe27a;font-weight:700">🎞️ Le scene in fila</div>
               <div class="zbstrip" id="zbStrip"><label class="zbsadd" title="Aggiungi foto">＋<input type="file" id="zbStripFile" accept="image/*" multiple hidden></label></div>
@@ -3987,6 +3997,16 @@ body.zreading #back{opacity:0!important}
 .zbquick button,.zbfoot button{font-size:16px!important;padding:9px 14px!important}
 #zbSend{min-height:54px;font-size:18px}
 .zbtop{display:flex;justify-content:flex-end}
+/* 14 dic: quadro grande per le foto */
+.zbbig{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:clamp(220px,42vh,380px);margin:10px 0 4px;border:2.5px dashed rgba(232,184,74,.85);border-radius:24px;background:radial-gradient(circle at 50% 35%,rgba(80,115,195,.45),rgba(10,20,50,.75) 70%);cursor:pointer;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.zbbig:hover,.zbbig.sopra{border-color:#ffe27a;box-shadow:0 0 22px rgba(255,213,106,.35)}
+.zbbig.piena{border-style:solid}
+.zbbig img{display:block;width:100%;height:clamp(220px,42vh,380px);object-fit:contain;background:rgba(5,12,32,.6)}
+.zbbig img[hidden],.zbbig span[hidden]{display:none!important}
+.zbbig-ph{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;text-align:center;color:#ffe27a}
+.zbbig-ph b{font:700 22px var(--f-body,inherit)}
+.zbbig-ph small{font-size:15px;color:#e6ecff;opacity:.85}
+.zbbig-cambia{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(10,20,50,.8);border:1px solid rgba(232,184,74,.7);color:#ffe27a;font:600 15px var(--f-body,inherit);white-space:nowrap}
 .zbtop button{border:1px solid rgba(232,184,74,.7);background:rgba(80,115,195,.45);color:#ffe27a;border-radius:999px;padding:9px 16px;font:600 16px var(--f-body,inherit)}
 #zbrain.zbfull{position:fixed;inset:0;z-index:80;border-radius:0;border:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));background:linear-gradient(160deg,#1d3a78,#16295a)}
 #zbrain.zbfull #zbLog{max-height:none!important}
@@ -4182,6 +4202,33 @@ body.zreading #back{opacity:0!important}
   $('zst-x').onclick=function(){ $('zstudio').hidden=true; $('zst-set').hidden=true; document.documentElement.style.overflow=''; };
   var b=$('zst-apri'); if(b) b.onclick=apri; window.zaiaStudio=apri;
   aggiorna();
+})();
+</script>
+<script>
+(function(){
+  /* 14 dic 2026: il quadro grande mostra la foto allegata a ZA.IA (la stessa della graffetta) */
+  var big=document.getElementById('zbBig'), bImg=document.getElementById('zbBigImg'),
+      ph=document.getElementById('zbBigPh'), cambia=document.getElementById('zbBigCambia'),
+      wrap=document.getElementById('zbImgWrap'), small=document.getElementById('zbImg'),
+      file=document.getElementById('zbFile');
+  if(!big||!wrap||!small||!file) return;
+  function sync(){
+    var c=!wrap.hidden && small.getAttribute('src');
+    bImg.hidden=!c; ph.hidden=!!c; cambia.hidden=!c; big.classList.toggle('piena',!!c);
+    if(c) bImg.src=small.src; else bImg.removeAttribute('src');
+  }
+  new MutationObserver(sync).observe(wrap,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(sync).observe(small,{attributes:true,attributeFilter:['src']});
+  /* Si può anche trascinare una foto sul quadro (computer) */
+  big.addEventListener('dragover',function(e){ e.preventDefault(); big.classList.add('sopra'); });
+  big.addEventListener('dragleave',function(){ big.classList.remove('sopra'); });
+  big.addEventListener('drop',function(e){
+    e.preventDefault(); big.classList.remove('sopra');
+    var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(!f||!/^image\//.test(f.type)) return;
+    try{ var dt=new DataTransfer(); dt.items.add(f); file.files=dt.files; file.dispatchEvent(new Event('change')); }catch(_){}
+  });
+  sync();
 })();
 </script>
 </body></html>
