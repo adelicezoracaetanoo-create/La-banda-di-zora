@@ -1124,6 +1124,45 @@ body { color: var(--fg); }
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
   var TOTAL = 3600;
   var PAUSE_TOTAL = 600;
+  /* 14 dic: le scritte della pausa nella lingua del telefono (portoghese, spagnolo, francese, inglese);
+     italiano: restano le scritte italiane di sempre; lingue che non abbiamo: inglese */
+  var LG = ((navigator.languages && navigator.languages[0]) || navigator.language || 'it').slice(0, 2).toLowerCase();
+  var TX = {
+    pt: { voce: 'pt-BR', title: 'Pausa!', sub: 'Levante-se, dance e pule com a Zora!',
+      rule: 'Pausa da Banda di Zora: faltam {t}. Se você fechar o app, o tempo para e recomeça quando você voltar. A pausa só termina quando o tempo acabar, mesmo que você volte amanhã.',
+      btn: 'Voltar para a Banda', tap: 'Toque na tela para a música da pausa recomeçar',
+      warn: 'Em 15 segundos chega a pausa da Banda di Zora! Convido todos a se levantar e dançar, passo a passo, como tudo na vida. Vamos agradecer por tudo o que temos: é assim que a paz no mundo encontramos!',
+      free: 'Sem pausa até às 20h', m: ['minuto', 'minutos'], s: ['segundo', 'segundos'], e: ' e ' },
+    es: { voce: 'es-ES', title: '¡Pausa!', sub: '¡Levántate, baila y salta con Zora!',
+      rule: 'Pausa de la Banda di Zora: faltan {t}. Si cierras la app, el tiempo se detiene y vuelve a correr cuando regresas. La pausa solo termina cuando se acaba el tiempo, aunque vuelvas mañana.',
+      btn: 'Volver a la Banda', tap: 'Toca la pantalla para que vuelva a sonar la música de la pausa',
+      warn: '¡En 15 segundos llega la pausa de la Banda di Zora! Invito a todos a levantarse y bailar, paso a paso, como todo en la vida. Demos gracias por todo lo que tenemos: ¡así es como la paz en el mundo encontramos!',
+      free: 'Sin pausa hasta las 20', m: ['minuto', 'minutos'], s: ['segundo', 'segundos'], e: ' y ' },
+    fr: { voce: 'fr-FR', title: 'Pause !', sub: 'Lève-toi, danse et saute avec Zora !',
+      rule: 'Pause de la Banda di Zora : il reste {t}. Si tu fermes l’appli, le temps s’arrête et repart quand tu reviens. La pause ne finit que lorsque le temps est écoulé, même si tu reviens demain.',
+      btn: 'Retour à la Banda', tap: 'Touche l’écran pour relancer la musique de la pause',
+      warn: 'Dans 15 secondes arrive la pause de la Banda di Zora ! J’invite tout le monde à se lever et à danser, pas à pas, comme toute chose dans la vie. Disons merci pour tout ce que nous avons : c’est ainsi que nous trouvons la paix dans le monde !',
+      free: 'Sans pause jusqu’à 20 h', m: ['minute', 'minutes'], s: ['seconde', 'secondes'], e: ' et ' },
+    en: { voce: 'en-US', title: 'Break time!', sub: 'Stand up, dance and jump with Zora!',
+      rule: 'Banda di Zora break: {t} left. If you close the app, the time stops and starts again when you come back. The break ends only when the time is up, even if you come back tomorrow.',
+      btn: 'Back to the Banda', tap: 'Tap the screen to restart the break music',
+      warn: 'In 15 seconds the Banda di Zora break is coming! I invite everyone to stand up and dance, step by step, like everything in life. Let’s say thank you for all we have: that’s how we find peace in the world!',
+      free: 'No break until 8 pm', m: ['minute', 'minutes'], s: ['second', 'seconds'], e: ' and ' }
+  };
+  TX = LG === 'it' ? null : (TX[LG] || TX.en);
+  if (TX) {
+    (function () {
+      var q = function (s) { return document.querySelector(s); };
+      q('#pauseTitle').textContent = TX.title;
+      var sub = q('#pauseTitle').nextElementSibling; if (sub) sub.textContent = TX.sub;
+      var r = TX.rule.split('{t}'), pr = q('#pauseRule'), pl = q('#pauseLeft');
+      pr.textContent = ''; pr.appendChild(document.createTextNode(r[0])); pr.appendChild(pl); pr.appendChild(document.createTextNode(r[1]));
+      q('#endPause').textContent = TX.btn;
+      var tp = q('#pauseTap'), ic = tp.querySelector('span'); tp.textContent = ''; if (ic) tp.appendChild(ic); tp.appendChild(document.createTextNode(TX.tap));
+      var zw = q('#zwarn'), zc = q('#zwarnCount'); zw.textContent = ''; zw.appendChild(zc); zw.appendChild(document.createTextNode(TX.warn));
+      document.documentElement.lang = TX.voce.slice(0, 2);
+    })();
+  }
   var paused = false;
 
   /* menu */
@@ -1202,13 +1241,18 @@ body { color: var(--fg); }
   }
   function pauseWords(s) {
     var m = Math.floor(s / 60), r = s % 60, t = [];
+    if (TX) {
+      if (m) t.push(m + ' ' + TX.m[m === 1 ? 0 : 1]);
+      if (r || !m) t.push(r + ' ' + TX.s[r === 1 ? 0 : 1]);
+      return t.join(TX.e);
+    }
     if (m) t.push(m + (m === 1 ? ' minuto' : ' minuti'));
     if (r || !m) t.push(r + (r === 1 ? ' secondo' : ' secondi'));
     return t.join(' e ');
   }
   function renderTimer() {
     var el = $('#timerText'), sm = el.parentNode.querySelector('small');
-    if (!paused && freeTime()) { el.textContent = 'Senza pausa fino alle 20'; if (sm) sm.hidden = true; return; }
+    if (!paused && freeTime()) { el.textContent = TX ? TX.free : 'Senza pausa fino alle 20'; if (sm) sm.hidden = true; return; }
     if (sm) sm.hidden = false;
     el.textContent = fmt(Math.max(playTotal() - used, 0));
   }
@@ -1265,13 +1309,14 @@ body { color: var(--fg); }
 
   /* avviso a voce 15 secondi prima */
   var WARN_TEXT = 'Fra 15 secondi arriva la pausa della Banda di Zora! Invito tutti ad alzarsi e ballare, passo dopo passo, come ogni cosa nella vita. Diciamo grazie per tutto quello che abbiamo: è così che la pace nel mondo troviamo!';
+  if (TX) WARN_TEXT = TX.warn;
   function speak() {
     try {
       var ss = window.speechSynthesis; if (!ss) return;
       ss.cancel();
       var u = new SpeechSynthesisUtterance(WARN_TEXT);
-      u.lang = 'it-IT'; u.rate = 1.05; u.pitch = 1.05;
-      var vs = ss.getVoices().filter(function (v) { return /^it/i.test(v.lang); });
+      u.lang = TX ? TX.voce : 'it-IT'; u.rate = 1.05; u.pitch = 1.05;
+      var vs = ss.getVoices().filter(function (v) { return new RegExp('^' + (TX ? TX.voce.slice(0, 2) : 'it'), 'i').test(v.lang); });
       var fem = vs.filter(function (v) { return /female|donna|alice|elsa|federica|paola|isabella|google italiano/i.test(v.name); });
       if (fem.length) u.voice = fem[0]; else if (vs.length) u.voice = vs[0];
       ss.speak(u);
