@@ -4604,5 +4604,8 @@ body.zreading #back{opacity:0!important}
 <!-- ===== 14 dicembre: scritta "PLAY" sopra la Z dell'apertura, cosi' tutti capiscono che si tocca ===== -->
 <style>
 .zsplay::before{content:"PLAY";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:8px;font-family:var(--f-display,inherit);font-size:22px;font-weight:700;letter-spacing:3px;white-space:nowrap;color:#ffe08a;text-shadow:0 0 10px rgba(255,201,51,.9),0 2px 4px rgba(0,0,0,.7);pointer-events:none}
+.zsplay{width:112px!important;height:132px!important}
+.portaBtn{width:100px!important;height:118px!important;margin-left:-50px!important;bottom:calc(5% + env(safe-area-inset-bottom,0px))!important}
+.portaBtn::after{content:"PLAY";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;font-family:var(--f-display,inherit);font-size:22px;font-weight:700;letter-spacing:3px;white-space:nowrap;color:#ffe08a;text-shadow:0 0 10px rgba(255,201,51,.9),0 2px 4px rgba(0,0,0,.7);pointer-events:none}
 </style>
 </body></html>
