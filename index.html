@@ -699,6 +699,14 @@ body { color: var(--fg); }
               </span>
               <span class="zbbig-cambia" id="zbBigCambia" hidden>Tocca per cambiare foto</span>
             </label>
+            <div class="zbsheet" id="zbSheet" hidden>
+              <div class="zbsheet-box" role="dialog" aria-label="Aggiungi una foto">
+                <div class="zbsheet-maniglia" aria-hidden="true"></div>
+                <button type="button" class="zbsheet-op" id="zbOpCam"><span aria-hidden="true">📷</span>Fotocamera</button>
+                <button type="button" class="zbsheet-op" id="zbOpFoto"><span aria-hidden="true">🖼️</span>Foto del telefono</button>
+                <button type="button" class="zbsheet-annulla" id="zbOpNo">Annulla</button>
+              </div>
+            </div>
             <div class="zbstripwrap">
               <div class="zbhint" style="color:#ffe27a;font-weight:700">🎞️ Le scene in fila</div>
               <div class="zbstrip" id="zbStrip"><label class="zbsadd" title="Aggiungi foto">＋<input type="file" id="zbStripFile" accept="image/*" multiple hidden></label></div>
@@ -786,7 +794,8 @@ body { color: var(--fg); }
               <div id="zbImgWrap" hidden><img id="zbImg" alt="Immagine allegata"><button type="button" id="zbImgX" aria-label="Togli immagine">✕</button></div>
               <textarea id="zbIn" rows="3" placeholder="Scrivi a ZA.IA…"></textarea>
               <div class="zbrow">
-                <label class="zbclip" for="zbFile" aria-label="Allega foto">📎</label>
+                <!-- 14 dic 2026: il tasto + come in Claude (scelta di Adelice): sale il pannello con Fotocamera e Foto -->
+                <button type="button" class="zbplus" id="zbPlus" aria-label="Aggiungi foto" aria-haspopup="dialog">＋</button>
                 <input id="zbFile" type="file" accept="image/*" hidden>
                 <button class="btn" type="button" id="zbSend">Invia</button>
               </div>
@@ -4006,6 +4015,16 @@ body.zreading #back{opacity:0!important}
 .zbbig-ph{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;text-align:center;color:#ffe27a}
 .zbbig-ph b{font:700 22px var(--f-body,inherit)}
 .zbbig-ph small{font-size:15px;color:#e6ecff;opacity:.85}
+.zbplus{width:48px;height:48px;flex:none;border-radius:50%;border:1.5px solid rgba(232,184,74,.85);background:rgba(80,115,195,.45);color:#ffe27a;font:400 30px/1 var(--f-body,inherit);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.zbplus:active{transform:scale(.94)}
+.zbsheet{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.zbsheet[hidden]{display:none!important}
+.zbsheet-box{width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:linear-gradient(160deg,#1d3a78,#16295a);border-top:1.5px solid rgba(232,184,74,.85);animation:zbsu .22s ease-out}
+@keyframes zbsu{from{transform:translateY(100%)}to{transform:none}}
+.zbsheet-maniglia{width:44px;height:5px;border-radius:9px;background:rgba(255,226,122,.55);align-self:center;margin-bottom:6px}
+.zbsheet-op{display:flex;align-items:center;gap:14px;min-height:60px;padding:0 18px;border-radius:18px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.55);color:#ffe27a;font:700 19px var(--f-body,inherit);cursor:pointer;text-align:left}
+.zbsheet-op span{font-size:26px}
+.zbsheet-annulla{min-height:52px;border-radius:18px;border:0;background:transparent;color:#e6ecff;font:600 17px var(--f-body,inherit);cursor:pointer}
 .zbbig-cambia{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(10,20,50,.8);border:1px solid rgba(232,184,74,.7);color:#ffe27a;font:600 15px var(--f-body,inherit);white-space:nowrap}
 .zbtop button{border:1px solid rgba(232,184,74,.7);background:rgba(80,115,195,.45);color:#ffe27a;border-radius:999px;padding:9px 16px;font:600 16px var(--f-body,inherit)}
 #zbrain.zbfull{position:fixed;inset:0;z-index:80;border-radius:0;border:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));background:linear-gradient(160deg,#1d3a78,#16295a)}
@@ -4229,6 +4248,20 @@ body.zreading #back{opacity:0!important}
     try{ var dt=new DataTransfer(); dt.items.add(f); file.files=dt.files; file.dispatchEvent(new Event('change')); }catch(_){}
   });
   sync();
+  /* Il tasto + e il quadro grande aprono il pannello: Fotocamera oppure Foto del telefono */
+  var sheet=document.getElementById('zbSheet');
+  function apri(e){ if(e) e.preventDefault(); sheet.hidden=false; }
+  function chiudi(){ sheet.hidden=true; }
+  function scegli(cam){ chiudi(); if(cam) file.setAttribute('capture','environment'); else file.removeAttribute('capture'); file.click(); }
+  if(sheet){
+    document.getElementById('zbPlus').addEventListener('click',apri);
+    big.addEventListener('click',apri);
+    document.getElementById('zbOpCam').onclick=function(){ scegli(true); };
+    document.getElementById('zbOpFoto').onclick=function(){ scegli(false); };
+    document.getElementById('zbOpNo').onclick=chiudi;
+    sheet.addEventListener('click',function(e){ if(e.target===sheet) chiudi(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!sheet.hidden) chiudi(); });
+  }
 })();
 </script>
 </body></html>
