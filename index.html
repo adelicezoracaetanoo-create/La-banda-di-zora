@@ -2555,20 +2555,31 @@ body { color: var(--fg); }
   (function () {
     var pz = $('#pause'); if (!pz) return;
     var CK = 'zora-pausa-canzone', on = false;
-    /* 14 dic: ogni pausa comincia con "Paso a Paso" (non è nella lista Canzoni), poi le canzoni a caso */
-    var intro = new Audio(), introOn = false, INTRO = 'pausa-paso-a-paso.mp3';
+    /* 14 dic: la prima pausa del giorno comincia con la canzone nella lingua del telefono
+       (portoghese, spagnolo, francese, inglese, italiano; le altre lingue: inglese),
+       le pause dopo cominciano con una canzone a caso; poi le canzoni della pausa a caso */
+    var intro = new Audio(), introOn = false, introSrc = '', DK = 'zora-pausa-giorno';
+    var LINGUE = { pt: 'pausa-portoghese.mp3', es: 'pausa-paso-a-paso.mp3', fr: 'pausa-francese.mp3', en: 'pausa-inglese.mp3', it: 'pausa-italiano.mp3' };
     intro.preload = 'none';
-    function playIntro(t) {
+    function mia() { var l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'it').slice(0, 2).toLowerCase(); return LINGUE[l] || LINGUE.en; }
+    function oggi() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+    function scegli() {
+      var g = ''; try { g = localStorage.getItem(DK) || ''; } catch (e) {}
+      if (g !== oggi()) { try { localStorage.setItem(DK, oggi()); } catch (e) {} return mia(); }
+      return PAUSA[Math.floor(Math.random() * PAUSA.length)];
+    }
+    function playIntro(t, src) {
       if (curSong >= 0) songStop();
       introOn = true;
-      if (!intro.src) intro.src = INTRO;
+      src = src || (t ? introSrc : '') || scegli();
+      if (introSrc !== src) { introSrc = src; intro.src = src; }
       var seek = function () { try { if (t && intro.duration && t < intro.duration - 1) intro.currentTime = t; else intro.currentTime = 0; } catch (e) {} };
       if (intro.readyState >= 1) seek(); else intro.addEventListener('loadedmetadata', seek, { once: true });
       var q = intro.play();
       if (q && q.catch) q.catch(function () { if (on && window.zoraPauseNeedsTap) window.zoraPauseNeedsTap(); });
       return q;
     }
-    intro.addEventListener('timeupdate', function () { if (on && introOn) setC({ intro: 1, t: intro.currentTime }); });
+    intro.addEventListener('timeupdate', function () { if (on && introOn) setC({ intro: 1, s: introSrc, t: intro.currentTime }); });
     intro.addEventListener('ended', function () { introOn = false; if (on) playAt(pick(), 0); });
     window.zoraPauseIntro = {
       start: function () { return playIntro(0); },
@@ -2576,7 +2587,7 @@ body { color: var(--fg); }
     };
     function getC() { try { return JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) { return null; } }
     function setC(o) { try { localStorage.setItem(CK, JSON.stringify(o)); } catch (e) {} }
-    /* 14 dic: dopo "Paso a Paso" suonano a caso SOLO le canzoni della pausa, con un lettore tutto loro */
+    /* 14 dic: dopo la prima canzone suonano a caso SOLO le canzoni della pausa, con un lettore tutto loro */
     var PAUSA = ['pausa-italiano.mp3', 'pausa-inglese.mp3', 'pausa-francese.mp3', 'pausa-portoghese.mp3', 'pausa-paso-a-paso.mp3'];
     var pa = new Audio(), cur = -1;
     function pick() { return Math.floor(Math.random() * PAUSA.length); }
@@ -2601,11 +2612,11 @@ body { color: var(--fg); }
       go: function () {
         on = true;
         var c = getC();
-        if (introOn && !intro.paused) { setC({ intro: 1, t: intro.currentTime }); return; }
-        if (c && c.intro) { playIntro(c.t); return; }
+        if (introOn && !intro.paused) { setC({ intro: 1, s: introSrc, t: intro.currentTime }); return; }
+        if (c && c.intro) { playIntro(c.t, c.s); return; }
         if (c && PAUSA[c.p]) playAt(c.p, c.t); else playIntro(0);
       },
-      hold: function () { if (introOn) { setC({ intro: 1, t: intro.currentTime }); intro.pause(); return; } if (cur >= 0) setC({ p: cur, t: pa.currentTime }); pa.pause(); },
+      hold: function () { if (introOn) { setC({ intro: 1, s: introSrc, t: intro.currentTime }); intro.pause(); return; } if (cur >= 0) setC({ p: cur, t: pa.currentTime }); pa.pause(); },
       stop: function () { on = false; introOn = false; intro.pause(); pa.pause(); }
     };
     new MutationObserver(function () { if (pz.hidden && on) { on = false; introOn = false; intro.pause(); pa.pause(); } })
