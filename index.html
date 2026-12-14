@@ -689,21 +689,12 @@ body { color: var(--fg); }
           </div>
           <div id="zbChat" hidden>
             <div class="zbtop"><button type="button" id="zbFull">⛶ Schermo intero</button></div>
-            <!-- 14 dic 2026: il quadro grande per caricare le foto, la prima cosa che si vede (scelta di Adelice). La graffetta resta. -->
-            <label class="zbbig" for="zbFile" id="zbBig">
-              <img id="zbBigImg" alt="Foto caricata" hidden>
-              <span class="zbbig-ph" id="zbBigPh">
-                <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>
-                <b>Tocca qui per caricare la foto</b>
-                <small>La foto va subito a ZA.IA</small>
-              </span>
-              <span class="zbbig-cambia" id="zbBigCambia" hidden>Tocca per cambiare foto</span>
-            </label>
             <div class="zbsheet" id="zbSheet" hidden>
               <div class="zbsheet-box" role="dialog" aria-label="Aggiungi una foto">
                 <div class="zbsheet-maniglia" aria-hidden="true"></div>
                 <button type="button" class="zbsheet-op" id="zbOpCam"><span aria-hidden="true">📷</span>Fotocamera</button>
                 <button type="button" class="zbsheet-op" id="zbOpFoto"><span aria-hidden="true">🖼️</span>Foto del telefono</button>
+                <button type="button" class="zbsheet-op" id="zbOpMetti"><span aria-hidden="true">🎞️</span>Metti nella storia: foto o video già fatti</button>
                 <button type="button" class="zbsheet-annulla" id="zbOpNo">Annulla</button>
               </div>
             </div>
@@ -4120,6 +4111,68 @@ body.zreading #back{opacity:0!important}
 #zst-costo{font-size:12.5px;color:#e3c574;margin:6px 4px 0}
 #zst-set{position:fixed;left:0;right:0;bottom:0;z-index:96;max-height:80dvh;overflow:auto;background:#16295a;border-top:2px solid #e8b84a;border-radius:22px 22px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 #zst-set[hidden]{display:none}
+/* 14 dic: ZA.IA come Flow, in primo piano */
+#zstudio.zst-inline{position:relative;inset:auto;z-index:auto;background:none;display:flex;flex-direction:column;gap:12px;margin:6px 0 4px}
+#zstudio.zst-inline #zst-x{display:none}
+.zst-inline .zst-top{padding:2px 0}
+.zst-top .zst-ind,.zst-top .zst-menu{width:44px;height:44px;flex:none;border-radius:14px;border:1px solid rgba(232,184,74,.55);background:rgba(10,20,50,.55);color:#ffe27a;font:700 20px inherit;cursor:pointer;padding:0}
+.zst-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:21px}
+.zst-inline .zst-bar{background:none;border:0;padding:0}
+.zst-inline .zst-box{padding:12px;border-radius:24px;gap:10px}
+.zst-inline #zst-txt{min-height:90px;font-size:18px}
+.zst-inline #zst-go{height:56px;font-size:20px}
+.zst-foto{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.zst-foto .t{width:auto!important;height:auto!important;aspect-ratio:1/1;border-radius:14px!important}
+.zst-foto .t button{width:30px!important;height:30px!important;font-size:16px!important;line-height:30px!important}
+.zst-foto:has(.t:only-of-type) .t{aspect-ratio:4/3}
+.zst-add{width:auto!important;height:auto!important;aspect-ratio:1/1;border-radius:14px!important}
+.zst-add .zst-add-big{display:none}
+.zst-foto.vuota{grid-template-columns:1fr}
+.zst-foto.vuota .zst-add{aspect-ratio:auto;min-height:clamp(200px,36vh,340px);border:2.5px dashed rgba(232,184,74,.85)!important;border-radius:20px!important;background:radial-gradient(circle at 50% 35%,rgba(80,115,195,.45),rgba(10,20,50,.75) 70%)}
+.zst-foto.vuota .zst-add-piu{display:none}
+.zst-foto.vuota .zst-add-big{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:18px}
+.zst-add-big b{font:700 21px var(--f-body,inherit);color:#ffe27a}
+.zst-add-big small{font-size:14px;color:#e6ecff;opacity:.85}
+.zst-cont{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:rgba(232,184,74,.18);border:1px solid rgba(232,184,74,.7);color:#ffe27a;font-weight:700;font-size:15px}
+.zst-cont[hidden]{display:none}
+.zst-cont span{flex:1;min-width:0}
+.zst-cont button{border:0;background:none;color:#ffe27a;font-size:18px;cursor:pointer;padding:4px 8px}
+.zst-schede{display:flex;gap:8px;flex-wrap:wrap}
+.zst-schede button{min-height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(232,184,74,.5);background:rgba(10,20,50,.6);color:#fff4c2;font:600 16px var(--f-body,inherit);cursor:pointer}
+.zst-schede button.on{background:#fff4c2;color:#16295a;border-color:#fff4c2}
+.zst-inline .zst-gal{overflow:visible;padding:0;flex:none;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.zst-card img{cursor:zoom-in}
+.zst-mis{font-size:12.5px;padding:5px 8px 0;color:#c9d3ee}
+.zst-mis.ok{color:#7fe0a8}.zst-mis.no{color:#ffb4a8;font-weight:700}
+.zst-desc{margin:4px 8px 0;font-size:13px;color:#e6ecff;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.zst-scena{padding:12px;display:flex;flex-direction:column;gap:6px;min-height:120px;background:linear-gradient(160deg,#24407e,#0f1f47)}
+.zst-scena b{color:#ffe27a;font-size:14px}
+.zst-scena p{margin:0;font-size:14px;color:#fff4c2;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.zst-inline .zst-card .zst-act{gap:6px;padding:8px}
+.zst-inline .zst-card .zst-act button,.zst-inline .zst-card .zst-act a{flex:1 1 100%;min-height:40px;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 8px}
+.zst-giu.via{opacity:0;pointer-events:none;transform:translateY(20px)}
+.zst-giu{transition:opacity .2s,transform .2s}
+.zst-card .zst-act .cont{background:#e8b84a!important;color:#16295a!important;font-weight:800!important}
+.zst-card .zst-act .via{flex:1 1 100%!important}
+.zst-storie-tit{color:#ffe27a;font:700 20px var(--f-body,inherit);margin-top:10px}
+.zst-storie{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.zst-st{display:flex;flex-direction:column;gap:4px;padding:6px 6px 10px;border-radius:18px;border:1px solid rgba(232,184,74,.5);background:rgba(10,20,50,.6);color:#fff4c2;text-align:left;cursor:pointer;font:inherit}
+.zst-st.on{border:2px solid #ffe27a;box-shadow:0 0 14px rgba(255,213,106,.3)}
+.zst-st .cop{aspect-ratio:4/3;border-radius:13px;overflow:hidden;display:grid;place-items:center;background:rgba(80,115,195,.35);font-size:34px;color:#ffe27a}
+.zst-st .cop img,.zst-st .cop video{width:100%;height:100%;object-fit:cover;display:block}
+.zst-st b{font-size:15px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zst-st small{font-size:12.5px;padding:0 4px;color:#c9d3ee}
+.zst-st.nuova{border-style:dashed}
+.zst-cerca{width:100%;min-height:48px;border-radius:999px!important;padding:0 18px!important}
+.zst-cerca[hidden]{display:none}
+.zst-giu{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;justify-content:center;gap:12px;padding:8px 0;margin-top:4px}
+.zst-giu button{height:58px;min-width:58px;border-radius:999px;border:1px solid rgba(232,184,74,.55);background:rgba(10,18,40,.92);color:#fff4c2;font:700 22px var(--f-body,inherit);cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.zst-giu button.crea{padding:0 30px;color:#ffe27a}
+.zst-luce{position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.9);display:grid;place-items:center;padding:16px}
+.zst-luce[hidden]{display:none}
+.zst-luce img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.zst-luce button{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:20px}
+
 #zst-set h4{margin:12px 0 6px;color:#ffe27a;font-size:15px}
 #zst-set .op{display:flex;flex-wrap:wrap;gap:6px}
 #zst-set .op button{border:1px solid rgba(232,184,74,.7);background:rgba(10,20,50,.6);color:#fff4c2;border-radius:14px;padding:9px 12px;font:600 14px inherit;cursor:pointer;text-align:left}
@@ -4128,11 +4181,11 @@ body.zreading #back{opacity:0!important}
 #zst-set .chiudi{width:100%;margin-top:14px;padding:12px;border-radius:14px;border:0;background:linear-gradient(160deg,#ffe27a,#e8b84a);color:#16295a;font:800 16px inherit;cursor:pointer}
 </style>
 <div id="zstudio" hidden role="dialog" aria-label="Studio di ZA.IA">
-  <div class="zst-top"><b>✨ Studio di ZA.IA</b><button type="button" id="zst-x">Chiudi</button></div>
-  <div class="zst-gal" id="zst-gal"><div class="zst-vuoto">Scrivi qui sotto cosa vuoi creare, tocca i bottoni per scegliere e poi Crea.<br>Video e immagini compaiono qui.</div></div>
+  <div class="zst-top"><button type="button" class="zst-ind" id="zst-ind" aria-label="Tutte le storie">←</button><b id="zst-nome">✨ Studio di ZA.IA</b><button type="button" class="zst-menu" id="zst-menu" aria-label="Rinomina o elimina la storia">⋮</button><button type="button" id="zst-x">Chiudi</button></div>
   <div class="zst-bar">
     <div class="zst-box">
-      <div class="zst-foto" id="zst-foto"><label class="zst-add" title="Aggiungi foto">+<input type="file" id="zst-file" accept="image/*" multiple hidden></label></div>
+      <div class="zst-foto" id="zst-foto"><label class="zst-add" id="zst-add" title="Aggiungi foto"><span class="zst-add-piu">＋</span><span class="zst-add-big"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><b>Tocca qui per caricare la foto</b><small>fino a 3 foto: i personaggi da copiare</small></span><input type="file" id="zst-file" accept="image/*" multiple hidden></label></div>
+      <div class="zst-cont" id="zst-cont" hidden><span id="zst-cont-t"></span><button type="button" id="zst-cont-x" aria-label="Non continuare">✕</button></div>
       <textarea id="zst-txt" placeholder="Cosa vuoi creare? Es. Zora corre nel parco e salta per prendere la pallina"></textarea>
       <div class="zst-row">
         <button type="button" class="zst-pill" data-apri="tipo" id="zp-tipo"></button>
@@ -4140,17 +4193,34 @@ body.zreading #back{opacity:0!important}
         <button type="button" class="zst-pill" data-apri="formato" id="zp-formato"></button>
         <button type="button" class="zst-pill" data-apri="qualita" id="zp-qualita"></button>
         <button type="button" class="zst-pill" data-apri="modo" id="zp-modo"></button>
+        <button type="button" class="zst-pill" data-apri="quantita" id="zp-quantita"></button>
       </div>
-      <button type="button" id="zst-go" aria-label="Crea">➜ Crea</button>
+      <button type="button" id="zst-go" aria-label="Crea">✦ Crea</button>
     </div>
     <p id="zst-costo"></p>
   </div>
+  <div class="zst-schede" id="zst-schede" role="tablist">
+    <button type="button" data-f="tutti" class="on">Tutti</button>
+    <button type="button" data-f="immagine">🖼️ Immagini</button>
+    <button type="button" data-f="video">🎬 Video</button>
+  </div>
+  <div class="zst-gal" id="zst-gal"><div class="zst-vuoto">Scrivi qui sopra cosa vuoi creare e poi Crea.<br>Le scene, le foto e i video di questa storia restano qui.</div></div>
+  <div class="zst-storie-tit">📁 Le mie storie</div>
+  <div class="zst-storie" id="zst-storie"></div>
+  <input type="search" id="zst-cerca" class="zst-cerca" placeholder="🔍 Cerca nelle scene e nelle storie…" hidden autocomplete="off">
+  <div class="zst-giu" id="zst-giu">
+    <button type="button" id="zst-g-cerca" aria-label="Cerca">🔍</button>
+    <button type="button" id="zst-g-crea" class="crea">✦ Crea</button>
+    <button type="button" id="zst-g-carica" aria-label="Carica foto o video nella storia">⬆️</button>
+  </div>
+  <input type="file" id="zst-metti" accept="image/*,video/*" multiple hidden>
+  <div class="zst-luce" id="zst-luce" hidden><img alt="Foto grande"><button type="button" aria-label="Chiudi">✕</button></div>
   <div id="zst-set" hidden></div>
 </div>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var S={tipo:'video',motore:'flow',formato:'9:16',qualita:'360p',modo:'testo',estendi:null};
+  var S={tipo:'video',motore:'flow',formato:'9:16',qualita:'360p',modo:'testo',quantita:'1',estendi:null};
   try{var sv=JSON.parse(localStorage.getItem('zaiaStudio')||'null'); if(sv) for(var k in sv) if(k!=='estendi') S[k]=sv[k];}catch(e){}
   var foto=[], acceso=false;
   var OPZ={
@@ -4158,6 +4228,7 @@ body.zreading #back{opacity:0!important}
     motore:{t:'Con cosa',v:[['flow','🎬 Flow','col tuo abbonamento: copia il prompt e apre Flow'],['veo','🎥 Veo diretto','ZA.IA lo crea da sola · a pagamento']]},
     formato:{t:'Formato',v:[['1:1','⬜ Quadrato 1:1','immagini di base'],['16:9','🖥️ Orizzontale 16:9','come la TV'],['9:16','📱 Verticale 9:16','schermo intero sul telefono · video di base']]},
     qualita:{t:'Qualità video (Veo)',v:[['360p','360p','~0,19 € · più economico'],['720p','720p','~0,56 €'],['1080p','1080p','~0,84 €'],['4k','4K','~1,68 €']]},
+    quantita:{t:'Quanti ne creo',v:[['1','x1','uno alla volta'],['2','x2','due versioni da scegliere'],['4','x4','quattro versioni (costa 4 volte)']]},
     modo:{t:'Come parte il video',v:[['testo','✍️ Da testo','solo le parole'],['foto','📷 Da foto','la prima foto diventa il primo fotogramma'],['ingredienti','🧩 Ingredienti','fino a 3 foto: personaggi e luoghi da copiare']]}
   };
   var CENT={'360p':19,'720p':56,'1080p':84,'4k':168};
@@ -4170,9 +4241,10 @@ body.zreading #back{opacity:0!important}
     $('zp-formato').textContent=nome('formato').replace(/ \d+:\d+/,'')+' '+S.formato; $('zp-formato').hidden=S.tipo==='cartone';
     $('zp-qualita').textContent=nome('qualita'); $('zp-qualita').hidden=!(S.tipo==='video'&&S.motore==='veo');
     $('zp-modo').textContent=S.estendi?'➕ Allunga video':nome('modo'); $('zp-modo').hidden=S.tipo!=='video';
+    $('zp-quantita').textContent=nome('quantita'); $('zp-quantita').hidden=!(S.tipo==='immagine'||(S.tipo==='video'&&S.motore==='veo'));
     var c='';
     if(S.tipo==='video'&&S.motore==='flow') c='Flow: non paghi niente in più (usa il tuo abbonamento). Le foto le carichi tu in Flow.';
-    else if(S.tipo==='video') c=(acceso?'':'⚠️ Veo diretto è SPENTO (a pagamento). ')+'Costo stimato: circa '+((S.estendi?Math.round(CENT[S.qualita]*10/8):CENT[S.qualita])/100).toFixed(2).replace('.',',')+' €'+(S.estendi?' (allunga di circa 10 secondi)':' per 8 secondi')+'.';
+    else if(S.tipo==='video') c=(acceso?'':'⚠️ Veo diretto è SPENTO (a pagamento). ')+'Costo stimato: circa '+((S.estendi?Math.round(CENT[S.qualita]*10/8):CENT[S.qualita])/100).toFixed(2).replace('.',',')+' €'+(S.estendi?' (allunga di circa 10 secondi)':' per 8 secondi')+(+S.quantita>1?', per '+S.quantita+' video':'')+'.';
     else if(S.tipo==='immagine') c='Immagine con Google: circa 0,04 € l\'una (conta nel tetto del mese).';
     else c='Foto → Cartone: usa la prima foto che aggiungi.';
     $('zst-costo').textContent=c; salva();
@@ -4190,33 +4262,43 @@ body.zreading #back{opacity:0!important}
   function shrink(f){return new Promise(function(ok){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var u=c.toDataURL('image/jpeg',.85);ok({url:u,tipo:'image/jpeg',base64:u.split(',')[1]})};im.src=r.result};r.readAsDataURL(f)})}
   function disegnaFoto(){var box=$('zst-foto'); Array.prototype.slice.call(box.querySelectorAll('.t')).forEach(function(e){e.remove()});
     foto.forEach(function(x,i){var d=document.createElement('div');d.className='t';d.innerHTML='<img alt=""><button type="button" aria-label="Togli">×</button>';d.querySelector('img').src=x.url;d.querySelector('button').onclick=function(){foto.splice(i,1);disegnaFoto()};box.insertBefore(d,box.lastElementChild)});
-    box.lastElementChild.style.display=foto.length>=3?'none':''; }
+    box.lastElementChild.style.display=foto.length>=3?'none':''; box.classList.toggle('vuota',!foto.length); }
+  window.zaiaStudioFoto=function(x){ if(foto.length>=3) return false; foto.push(x); disegnaFoto(); if(S.tipo==='video'&&S.modo==='testo'){S.modo=foto.length>1?'ingredienti':'foto';} aggiorna(); return true; };
+  window.zaiaStudioSet=function(k,v){ S[k]=v; aggiorna(); };
+  window.zaiaStudioStato=function(){ return S; };
   $('zst-file').onchange=function(e){var fs=Array.prototype.slice.call(e.target.files).slice(0,3-foto.length); e.target.value=''; Promise.all(fs.map(shrink)).then(function(a){foto=foto.concat(a).slice(0,3);disegnaFoto(); if(S.tipo==='video'&&S.modo==='testo'){S.modo=foto.length>1?'ingredienti':'foto';aggiorna();}})};
   function card(){var g=$('zst-gal'),v=g.querySelector('.zst-vuoto'); if(v) v.remove(); var c=document.createElement('div'); c.className='zst-card'; c.innerHTML='<div class="zst-wait">⏳ Sto creando…<br>(1-2 minuti)</div>'; g.insertBefore(c,g.firstChild); return c;}
   function errore(c,t){c.innerHTML='<div class="zst-wait">⚠️ '+t.replace(/</g,'&lt;')+'</div><div class="zst-act"><button type="button">Togli</button></div>'; c.querySelector('button').onclick=function(){c.remove()};}
   function mostraImg(c,im){var u='data:'+im.tipo+';base64,'+im.base64; c.innerHTML='<img alt="Immagine creata"><div class="zst-act"><a download="zaia-immagine.png">Salva</a><button type="button" data-u>Usa come foto</button></div>'; c.querySelector('img').src=u; c.querySelector('a').href=u;
-    c.querySelector('[data-u]').onclick=function(){ if(foto.length<3){foto.push({url:u,tipo:im.tipo,base64:im.base64});disegnaFoto();} }; }
+    c.querySelector('[data-u]').onclick=function(){ if(foto.length<3){foto.push({url:u,tipo:im.tipo,base64:im.base64});disegnaFoto();} };
+    if(window.zaiaProgetti) zaiaProgetti.creato(c,{tipo:'immagine',url:u,testo:ultimo,formato:S.formato}); }
   function mostraVideo(c,j){c.innerHTML='<video controls playsinline></video><div class="zst-act"><button type="button" data-f>⛶ Schermo intero</button><button type="button" data-e>➕ Allunga</button></div>'; var vv=c.querySelector('video'); vv.src=j.url;
     function intero(){ try{ (vv.requestFullscreen||vv.webkitRequestFullscreen||vv.webkitEnterFullscreen).call(vv); }catch(e){} }
     c.querySelector('[data-f]').onclick=function(){ intero(); vv.play().catch(function(){}); }; vv.addEventListener('play',function(){ if(!document.fullscreenElement) intero(); },{once:true});
-    c.querySelector('[data-e]').onclick=function(){S.tipo='video';S.motore='veo';S.estendi=j.voce&&j.voce.id;aggiorna();$('zst-txt').focus();$('zst-txt').placeholder='Come continua il video?'}; }
+    c.querySelector('[data-e]').onclick=function(){S.tipo='video';S.motore='veo';S.estendi=j.voce&&j.voce.id;aggiorna();$('zst-txt').focus();$('zst-txt').placeholder='Come continua il video?'};
+    if(window.zaiaProgetti) zaiaProgetti.creato(c,{tipo:'video',url:j.url,veoId:j.voce&&j.voce.id,testo:ultimo,formato:S.formato}); }
   function conLimite(body,c,dopo){ chiama(body).then(function(j){ if(j.limite){ if(confirm(j.errore+'\n\nVuoi continuare lo stesso?')){body.oltre=true; conLimite(body,c,dopo);} else errore(c,'Fermato: hai raggiunto il tetto del mese.'); return; }
       if(j.errore){errore(c,j.errore);return;} dopo(j); if(j.spesa!=null) $('zst-costo').textContent='Spesa del mese: circa '+j.spesa.toFixed(2).replace('.',',')+' € su '+j.tetto.toFixed(2).replace('.',',')+' €.'; }).then(function(){$('zst-go').disabled=false}); }
   function copia(t){ try{ if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(t); }catch(e){} var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove(); return Promise.resolve(); }
+  var ultimo='';
   $('zst-go').onclick=function(){
-    var t=$('zst-txt').value.trim();
+    var t=$('zst-txt').value.trim(); ultimo=t; var n=+S.quantita||1, cont=window.zaiaProgetti?zaiaProgetti.contesto():'';
     if(S.tipo==='cartone'){ if(!foto.length){alert('Aggiungi prima la foto con il +');return;} var c=card(); $('zst-go').disabled=true; chiama({azione:'cartone',immagine:{tipo:foto[0].tipo,base64:foto[0].base64},nota:t}).then(function(j){ if(j.errore) errore(c,j.errore); else mostraImg(c,j.immagine); $('zst-go').disabled=false; }); return; }
     if(!t){alert('Scrivi prima cosa vuoi creare.');return;}
-    if(S.tipo==='immagine'){ var c2=card(); $('zst-go').disabled=true; conLimite({azione:'immagine',prompt:t,formato:S.formato,immagini:foto.map(function(x){return {tipo:x.tipo,base64:x.base64}})},c2,function(j){mostraImg(c2,j.immagine)}); return; }
-    if(S.motore==='flow'){ var p='Animated cartoon video, '+(S.formato==='9:16'?'vertical 9:16':'horizontal 16:9')+', 8 seconds. Use the uploaded reference images exactly: never change the characters, each character appears only once, no extra dogs, no text on screen. Scene: '+t;
+    if(S.tipo==='immagine'){ for(var i=0;i<n;i++)(function(){ var c2=card(); $('zst-go').disabled=true; conLimite({azione:'immagine',prompt:(cont?cont+' ':'')+t,formato:S.formato,immagini:foto.map(function(x){return {tipo:x.tipo,base64:x.base64}})},c2,function(j){mostraImg(c2,j.immagine)}); })(); if(window.zaiaProgetti) zaiaProgetti.fineContinua(); return; }
+    if(S.motore==='flow'){ var p='Animated cartoon video, '+(S.formato==='9:16'?'vertical 9:16':'horizontal 16:9')+', 8 seconds. Use the uploaded reference images exactly: never change the characters, each character appears only once, no extra dogs, no text on screen. '+(cont?cont+' ':'')+'Scene: '+t;
+      if(window.zaiaProgetti) zaiaProgetti.creato(null,{tipo:'scena',testo:t,prompt:p,formato:S.formato});
       var w=window.open('https://labs.google/fx/tools/flow','_blank'); copia(p).then(function(){ alert(w?'Prompt copiato! In Flow carica le foto, poi tieni premuto e Incolla.':'Prompt copiato! Apri Flow e incolla.'); }); return; }
     if(!acceso){ alert('Veo diretto è spento (a pagamento). Per ora usa Flow: tocca "Con cosa" e scegli Flow.'); return; }
     var stima=((S.estendi?Math.round(CENT[S.qualita]*10/8):CENT[S.qualita])/100).toFixed(2).replace('.',',');
-    if(!confirm('Creare il video con Veo in '+S.qualita+'? Costa circa '+stima+' €.')) return;
+    if(!confirm('Creare '+(n>1?n+' video':'il video')+' con Veo in '+S.qualita+'? Costa circa '+(n>1?(parseFloat(stima.replace(',','.'))*n).toFixed(2).replace('.',',')+' € in tutto':stima+' €')+'.')) return;
+    if(window.zaiaProgetti) zaiaProgetti.fineContinua();
+    for(var k=0;k<n;k++)(function(){
     var c3=card(); $('zst-go').disabled=true;
-    conLimite({azione:'video',prompt:t,qualita:S.qualita,formato:S.formato,modo:S.estendi?'estendi':S.modo,estendiId:S.estendi,immagini:foto.map(function(x){return {tipo:x.tipo,base64:x.base64}})},c3,function(j){mostraVideo(c3,j); S.estendi=null; aggiorna();});
+    conLimite({azione:'video',prompt:(cont?cont+' ':'')+t,qualita:S.qualita,formato:S.formato,modo:S.estendi?'estendi':S.modo,estendiId:S.estendi,immagini:foto.map(function(x){return {tipo:x.tipo,base64:x.base64}})},c3,function(j){mostraVideo(c3,j); S.estendi=null; aggiorna();});
+    })();
   };
-  function apri(){ $('zstudio').hidden=false; document.documentElement.style.overflow='hidden'; aggiorna();
+  function apri(){ var z=$('zstudio'); if(z.classList.contains('zst-inline')){ z.scrollIntoView({behavior:'smooth',block:'start'}); aggiorna(); return; } z.hidden=false; document.documentElement.style.overflow='hidden'; aggiorna();
     chiama({azione:'motori'}).then(function(j){ if(j&&!j.errore){ acceso=!!j.video; aggiorna(); } }); }
   $('zst-x').onclick=function(){ $('zstudio').hidden=true; $('zst-set').hidden=true; document.documentElement.style.overflow=''; };
   var b=$('zst-apri'); if(b) b.onclick=apri; window.zaiaStudio=apri;
@@ -4225,43 +4307,211 @@ body.zreading #back{opacity:0!important}
 </script>
 <script>
 (function(){
-  /* 14 dic 2026: il quadro grande mostra la foto allegata a ZA.IA (la stessa della graffetta) */
-  var big=document.getElementById('zbBig'), bImg=document.getElementById('zbBigImg'),
-      ph=document.getElementById('zbBigPh'), cambia=document.getElementById('zbBigCambia'),
-      wrap=document.getElementById('zbImgWrap'), small=document.getElementById('zbImg'),
-      file=document.getElementById('zbFile');
-  if(!big||!wrap||!small||!file) return;
-  function sync(){
-    var c=!wrap.hidden && small.getAttribute('src');
-    bImg.hidden=!c; ph.hidden=!!c; cambia.hidden=!c; big.classList.toggle('piena',!!c);
-    if(c) bImg.src=small.src; else bImg.removeAttribute('src');
+  /* 14 dic 2026: ZA.IA come Flow (scelta di Adelice).
+     In primo piano il riquadro Crea: foto grande, testo, riga delle impostazioni.
+     Sotto: Tutti · Immagini · Video della storia aperta, poi le caselle di tutte le storie.
+     In fondo: 🔍 Cerca · ✦ Crea · ⬆️ Carica. Tutto resta salvato su questo telefono. */
+  var $=function(i){return document.getElementById(i)};
+  var studio=$('zstudio'), chat=$('zbChat');
+  if(!studio) return;
+
+  /* ---------- Lo Studio va in primo piano dentro ZA.IA ---------- */
+  if(chat){
+    var top=chat.querySelector('.zbtop');
+    studio.classList.add('zst-inline'); studio.hidden=false;
+    if(top) top.after(studio); else chat.prepend(studio);
+    var vecchio=$('zst-apri'); if(vecchio) vecchio.textContent='✨ Vai al riquadro Crea (in cima)';
+    if(window.zaiaStudio) setTimeout(function(){ window.zaiaStudio(); window.scrollTo(0,0); },0);
   }
-  new MutationObserver(sync).observe(wrap,{attributes:true,attributeFilter:['hidden']});
-  new MutationObserver(sync).observe(small,{attributes:true,attributeFilter:['src']});
-  /* Si può anche trascinare una foto sul quadro (computer) */
-  big.addEventListener('dragover',function(e){ e.preventDefault(); big.classList.add('sopra'); });
-  big.addEventListener('dragleave',function(){ big.classList.remove('sopra'); });
-  big.addEventListener('drop',function(e){
-    e.preventDefault(); big.classList.remove('sopra');
-    var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
-    if(!f||!/^image\//.test(f.type)) return;
-    try{ var dt=new DataTransfer(); dt.items.add(f); file.files=dt.files; file.dispatchEvent(new Event('change')); }catch(_){}
-  });
-  sync();
-  /* Il tasto + e il quadro grande aprono il pannello: Fotocamera oppure Foto del telefono */
-  var sheet=document.getElementById('zbSheet');
-  function apri(e){ if(e) e.preventDefault(); sheet.hidden=false; }
+
+  /* ---------- Archivio delle storie (IndexedDB) ---------- */
+  var LK='zaiaStorieLista', OK='zaiaStoriaOra', db=null;
+  function lista(){ try{ return JSON.parse(localStorage.getItem(LK)||'[]'); }catch(e){ return []; } }
+  function salvaLista(l){ try{ localStorage.setItem(LK,JSON.stringify(l)); }catch(e){} }
+  function nuovoId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+  var storie=lista();
+  if(!storie.length){ storie=[{id:nuovoId(),nome:'La Banda di Zora',quando:Date.now()}]; salvaLista(storie); }
+  var ora=localStorage.getItem(OK); if(!storie.some(function(x){return x.id===ora})) ora=storie[0].id;
+  function storiaOra(){ return storie.filter(function(x){return x.id===ora})[0]||storie[0]; }
+
+  function apriDb(){ if(db) return Promise.resolve(db); return new Promise(function(ok,ko){
+    var r=indexedDB.open('zaiaStorie',1);
+    r.onupgradeneeded=function(){ var st=r.result.createObjectStore('el',{keyPath:'id'}); st.createIndex('p','p'); };
+    r.onsuccess=function(){ db=r.result; ok(db); }; r.onerror=function(){ ko(r.error); }; }); }
+  function tx(modo){ return apriDb().then(function(d){ return d.transaction('el',modo).objectStore('el'); }); }
+  function metti(el){ return tx('readwrite').then(function(st){ return new Promise(function(ok,ko){ var r=st.put(el); r.onsuccess=function(){ok(el)}; r.onerror=function(){ko(r.error)}; }); }); }
+  function togli(id){ return tx('readwrite').then(function(st){ return new Promise(function(ok){ var r=st.delete(id); r.onsuccess=r.onerror=function(){ok()}; }); }); }
+  function elementi(pid){ return tx('readonly').then(function(st){ return new Promise(function(ok){ var r=pid?st.index('p').getAll(pid):st.getAll(); r.onsuccess=function(){ ok((r.result||[]).sort(function(a,b){return b.quando-a.quando})); }; r.onerror=function(){ok([])}; }); }).catch(function(){ return []; }); }
+  function aBlob(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.blob(); }); }
+
+  /* ---------- Continua una scena ---------- */
+  var continua=null;
+  function mostraContinua(){ var b=$('zst-cont'); if(!b) return; b.hidden=!continua;
+    if(continua){ $('zst-cont-t').textContent='➡️ Estendi: continua da '+(continua.testo||'la scena').slice(0,70); $('zst-txt').placeholder='Estendi: come continua la scena? (8 secondi)'; }
+    else $('zst-txt').placeholder='Cosa vuoi creare? Es. Zora corre nel parco e salta per prendere la pallina'; }
+  if($('zst-cont-x')) $('zst-cont-x').onclick=function(){ continua=null; mostraContinua(); };
+  function ultimoFotogramma(src){ return new Promise(function(ok){
+    var v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.crossOrigin='anonymous';
+    var fatto=false, fine=function(x){ if(!fatto){ fatto=true; ok(x); } };
+    v.onloadedmetadata=function(){ v.currentTime=Math.max(0,(v.duration||0)-0.08); };
+    v.onseeked=function(){ try{ var s=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)), c=document.createElement('canvas'); c.width=Math.round(v.videoWidth*s); c.height=Math.round(v.videoHeight*s);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height); var u=c.toDataURL('image/jpeg',.88); fine({url:u,tipo:'image/jpeg',base64:u.split(',')[1]}); }catch(e){ fine(null); } };
+    v.onerror=function(){ fine(null); }; setTimeout(function(){ fine(null); },15000); v.src=src; }); }
+  function iniziaContinua(el,src){
+    continua=el; mostraContinua();
+    var S=window.zaiaStudioStato?window.zaiaStudioStato():null;
+    if(S&&S.tipo!=='video'&&window.zaiaStudioSet) window.zaiaStudioSet('tipo','video');
+    var p=(el.tipo==='video'&&src)?ultimoFotogramma(src):Promise.resolve(el.tipo==='immagine'&&src?null:null);
+    p.then(function(f){ if(f&&window.zaiaStudioFoto) window.zaiaStudioFoto(f); });
+    if(el.tipo==='immagine'&&el.blob){ var r=new FileReader(); r.onload=function(){ var u=r.result; if(window.zaiaStudioFoto) window.zaiaStudioFoto({url:u,tipo:el.blob.type||'image/jpeg',base64:u.split(',')[1]}); }; r.readAsDataURL(el.blob); }
+    $('zst-txt').value=''; studio.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400);
+  }
+
+  /* ---------- API usata dallo Studio quando crea qualcosa ---------- */
+  window.zaiaProgetti={
+    contesto:function(){ if(!continua) return ''; return 'This scene continues directly from the previous scene and starts exactly from its last frame (same place, same light, same characters). Previous scene: '+(continua.testo||'')+'.'; },
+    fineContinua:function(){ continua=null; mostraContinua(); },
+    creato:function(card,it){
+      var el={id:nuovoId(),p:ora,tipo:it.tipo,testo:it.testo||'',prompt:it.prompt||'',formato:it.formato||'',veoId:it.veoId||null,quando:Date.now()};
+      var pronto=it.url?aBlob(it.url).then(function(b){ el.blob=b; },function(){ el.url=it.url; }):Promise.resolve();
+      continua=null; mostraContinua();
+      pronto.then(function(){ return metti(el); }).then(function(){ if(card&&card.parentNode) card.remove(); disegna(); },function(){ /* se non si salva, la scheda resta com'era */ });
+    }
+  };
+
+  /* ---------- Misura del video / foto: per controllare che sia giusta ---------- */
+  function rapporto(w,h){ if(!w||!h) return ''; var r=w/h; if(Math.abs(r-9/16)<.03) return '9:16'; if(Math.abs(r-16/9)<.05) return '16:9'; if(Math.abs(r-1)<.03) return '1:1'; if(Math.abs(r-3/4)<.03) return '3:4'; if(Math.abs(r-4/3)<.03) return '4:3'; return r.toFixed(2); }
+  function misura(box,w,h,voluto){ var r=rapporto(w,h); var ok=!voluto||voluto===r;
+    box.textContent='📐 '+w+'×'+h+' · '+r+(voluto?(ok?' ✓':' ⚠️ volevi '+voluto):''); box.className='zst-mis'+(voluto?(ok?' ok':' no'):''); }
+
+  /* ---------- Galleria della storia aperta ---------- */
+  var filtro='tutti', cerca='', urls=[];
+  function libera(){ urls.forEach(function(u){ try{URL.revokeObjectURL(u)}catch(e){} }); urls=[]; }
+  function src(el){ if(el.blob){ var u=URL.createObjectURL(el.blob); urls.push(u); return u; } return el.url||''; }
+  function bottone(t,fn,cl){ var b=document.createElement('button'); b.type='button'; b.textContent=t; if(cl) b.className=cl; b.onclick=fn; return b; }
+  function copia(t){ try{ if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(t); }catch(e){} var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy')}catch(e){} a.remove(); return Promise.resolve(); }
+  function schedaEl(el){
+    var c=document.createElement('div'); c.className='zst-card'; var s=src(el), voluto=el.formato||'';
+    var mis=document.createElement('div'); mis.className='zst-mis';
+    if(el.tipo==='video'){
+      var v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='metadata'; v.src=s; c.appendChild(v);
+      v.onloadedmetadata=function(){ misura(mis,v.videoWidth,v.videoHeight,voluto); };
+      c.appendChild(mis);
+    } else if(el.tipo==='immagine'){
+      var im=document.createElement('img'); im.alt=el.testo||'Immagine'; im.src=s; im.onclick=function(){ luce(s); }; c.appendChild(im);
+      im.onload=function(){ misura(mis,im.naturalWidth,im.naturalHeight,''); }; c.appendChild(mis);
+    } else {
+      var sc=document.createElement('div'); sc.className='zst-scena'; sc.innerHTML='<b>🎬 Scena per Flow'+(voluto?' · '+voluto:'')+'</b>'; var tt=document.createElement('p'); tt.textContent=el.testo; sc.appendChild(tt); c.appendChild(sc);
+    }
+    if(el.testo&&el.tipo!=='scena'){ var d=document.createElement('p'); d.className='zst-desc'; d.textContent=el.testo; c.appendChild(d); }
+    var act=document.createElement('div'); act.className='zst-act';
+    act.appendChild(bottone('✏️ Modifica',function(){ continua=null; mostraContinua(); $('zst-txt').value=el.testo||''; if(el.formato&&window.zaiaStudioSet) window.zaiaStudioSet('formato',el.formato); studio.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400); }));
+    act.appendChild(bottone('➡️ Estendi',function(){ iniziaContinua(el,s); },'cont'));
+    if(el.tipo==='scena'){
+      act.appendChild(bottone('📋 Apri in Flow',function(){ var w=window.open('https://labs.google/fx/tools/flow','_blank'); copia(el.prompt||el.testo).then(function(){ if(!w) alert('Prompt copiato! Apri Flow e incolla.'); }); }));
+    } else if(el.tipo==='video'){
+      act.appendChild(bottone('⛶ Schermo intero',function(){ var vv=c.querySelector('video'); try{ (vv.requestFullscreen||vv.webkitRequestFullscreen||vv.webkitEnterFullscreen).call(vv); }catch(e){} vv.play().catch(function(){}); }));
+      if(el.veoId) act.appendChild(bottone('➕ Allunga con Veo',function(){ if(window.zaiaStudioSet){ window.zaiaStudioSet('tipo','video'); window.zaiaStudioSet('motore','veo'); window.zaiaStudioSet('estendi',el.veoId); } studio.scrollIntoView({behavior:'smooth'}); }));
+    } else {
+      act.appendChild(bottone('📷 Usa la foto',function(){ if(window.zaiaStudioFoto){ var r=new FileReader(); r.onload=function(){ window.zaiaStudioFoto({url:r.result,tipo:(el.blob&&el.blob.type)||'image/jpeg',base64:r.result.split(',')[1]}); studio.scrollIntoView({behavior:'smooth'}); }; if(el.blob) r.readAsDataURL(el.blob); } }));
+    }
+    if(s&&el.tipo!=='scena'){ var a=document.createElement('a'); a.href=s; a.download='zaia-'+el.id+(el.tipo==='video'?'.mp4':'.jpg'); a.textContent='💾 Salva'; act.appendChild(a); }
+    act.appendChild(bottone('🗑️',function(){ if(confirm('Togliere questa cosa dalla storia?')) togli(el.id).then(disegna); },'via'));
+    c.appendChild(act); return c;
+  }
+  function disegna(){
+    var g=$('zst-gal'); if(!g) return;
+    $('zst-nome').textContent='📁 '+storiaOra().nome;
+    elementi(ora).then(function(tutti){
+      Array.prototype.slice.call(g.children).forEach(function(x){ if(!x.querySelector('.zst-wait')) x.remove(); });
+      libera();
+      var q=cerca.toLowerCase();
+      var vis=tutti.filter(function(e){ return (filtro==='tutti'||e.tipo===filtro) && (!q||(e.testo+' '+e.prompt).toLowerCase().indexOf(q)>-1); });
+      if(!vis.length){ var v=document.createElement('div'); v.className='zst-vuoto';
+        v.innerHTML=q?'Niente trovato con questa parola.':(filtro==='tutti'?'Questa storia è ancora vuota.<br>Scrivi qui sopra la prima scena da 8 secondi e tocca ✦ Crea.':'Ancora nessun'+(filtro==='video'?' video':'a immagine')+' in questa storia.'); g.appendChild(v); }
+      vis.forEach(function(e){ g.appendChild(schedaEl(e)); });
+      disegnaStorie();
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#zst-schede button'),function(b){ b.onclick=function(){ filtro=b.getAttribute('data-f');
+    Array.prototype.forEach.call(document.querySelectorAll('#zst-schede button'),function(x){ x.classList.toggle('on',x===b); x.setAttribute('aria-selected',x===b); }); disegna(); }; });
+
+  /* ---------- Le caselle delle storie ---------- */
+  var copUrls=[];
+  function disegnaStorie(){
+    var box=$('zst-storie'); if(!box) return; copUrls.forEach(function(u){ try{URL.revokeObjectURL(u)}catch(e){} }); copUrls=[];
+    elementi(null).then(function(tutti){
+      box.innerHTML='';
+      var q=cerca.toLowerCase();
+      storie.filter(function(st){ return !q||st.nome.toLowerCase().indexOf(q)>-1||tutti.some(function(e){ return e.p===st.id&&(e.testo+' '+e.prompt).toLowerCase().indexOf(q)>-1; }); }).forEach(function(st){
+        var mie=tutti.filter(function(e){return e.p===st.id}), nf=mie.filter(function(e){return e.tipo==='immagine'}).length, nv=mie.filter(function(e){return e.tipo==='video'}).length, ns=mie.filter(function(e){return e.tipo==='scena'}).length;
+        var cov=mie.filter(function(e){return e.tipo!=='scena'})[0];
+        var b=document.createElement('button'); b.type='button'; b.className='zst-st'+(st.id===ora?' on':'');
+        var fig=document.createElement('div'); fig.className='cop';
+        if(cov){ var u=cov.blob?URL.createObjectURL(cov.blob):cov.url; if(cov.blob) copUrls.push(u);
+          if(cov.tipo==='video'){ var v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='metadata'; v.src=u+'#t=0.5'; fig.appendChild(v); }
+          else { var im=document.createElement('img'); im.alt=''; im.src=u; fig.appendChild(im); } }
+        else fig.textContent='🐾';
+        b.appendChild(fig);
+        var n=document.createElement('b'); n.textContent=st.nome; b.appendChild(n);
+        var c=document.createElement('small'); c.textContent=[ns?ns+' scen'+(ns>1?'e':'a'):'',nf?nf+' foto':'',nv?nv+' video':''].filter(Boolean).join(' · ')||'vuota'; b.appendChild(c);
+        b.onclick=function(){ ora=st.id; try{localStorage.setItem(OK,ora)}catch(e){} continua=null; mostraContinua(); disegna(); studio.scrollIntoView({behavior:'smooth',block:'start'}); };
+        box.appendChild(b);
+      });
+      var nb=document.createElement('button'); nb.type='button'; nb.className='zst-st nuova'; nb.innerHTML='<div class="cop">＋</div><b>Nuova storia</b><small>es. Giornata al parco</small>';
+      nb.onclick=function(){ var nome=(prompt('Come si chiama la nuova storia?','Giornata al parco con Zora')||'').trim(); if(!nome) return;
+        var st={id:nuovoId(),nome:nome,quando:Date.now()}; storie.unshift(st); salvaLista(storie); ora=st.id; try{localStorage.setItem(OK,ora)}catch(e){} continua=null; mostraContinua(); filtro='tutti'; disegna(); studio.scrollIntoView({behavior:'smooth',block:'start'}); };
+      box.insertBefore(nb,box.firstChild);
+    });
+  }
+  $('zst-ind').onclick=function(){ $('zst-storie').scrollIntoView({behavior:'smooth',block:'center'}); };
+  $('zst-menu').onclick=function(){
+    var st=storiaOra(), sc=prompt('Storia «'+st.nome+'»\n\nScrivi il nuovo nome per rinominarla,\noppure scrivi ELIMINA per toglierla con tutto quello che c\'è dentro.',st.nome);
+    if(sc==null) return; sc=sc.trim(); if(!sc) return;
+    if(sc.toUpperCase()==='ELIMINA'){ if(storie.length<2){ alert('Resta almeno una storia.'); return; }
+      if(!confirm('Eliminare «'+st.nome+'» con tutte le sue foto, video e scene?')) return;
+      elementi(st.id).then(function(l){ return Promise.all(l.map(function(e){return togli(e.id)})); }).then(function(){ storie=storie.filter(function(x){return x.id!==st.id}); salvaLista(storie); ora=storie[0].id; try{localStorage.setItem(OK,ora)}catch(e){} disegna(); });
+      return; }
+    st.nome=sc; salvaLista(storie); disegna(); };
+
+  /* ---------- Foto grande ---------- */
+  function luce(u){ var l=$('zst-luce'); l.querySelector('img').src=u; l.hidden=false; }
+  $('zst-luce').onclick=function(){ $('zst-luce').hidden=true; };
+
+  /* ---------- In fondo: 🔍 Cerca · ✦ Crea · ⬆️ Carica ---------- */
+  var cbox=$('zst-cerca');
+  $('zst-g-cerca').onclick=function(){ cbox.hidden=!cbox.hidden; if(!cbox.hidden){ $('zst-gal').before(cbox); cbox.focus(); cbox.scrollIntoView({behavior:'smooth',block:'center'}); } else { cbox.value=''; cerca=''; disegna(); } };
+  cbox.oninput=function(){ cerca=cbox.value.trim(); disegna(); };
+  $('zst-g-crea').onclick=function(){ studio.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400); };
+  var metti_in=$('zst-metti');
+  $('zst-g-carica').onclick=function(){ metti_in.click(); };
+  metti_in.onchange=function(e){ var fs=Array.prototype.slice.call(e.target.files); e.target.value='';
+    Promise.all(fs.map(function(f,i){ var tipo=/^video\//.test(f.type)?'video':'immagine'; return metti({id:nuovoId(),p:ora,tipo:tipo,blob:f,testo:f.name.replace(/\.[^.]+$/,''),quando:Date.now()+i}); }))
+      .then(function(){ filtro='tutti'; Array.prototype.forEach.call(document.querySelectorAll('#zst-schede button'),function(x){ x.classList.toggle('on',x.getAttribute('data-f')==='tutti'); }); disegna(); $('zst-gal').scrollIntoView({behavior:'smooth',block:'start'}); },
+            function(){ alert('Non sono riuscita a salvare: forse il telefono ha poco spazio.'); }); };
+
+  /* ---------- Il pannello del + : Fotocamera · Foto del telefono · Metti nella storia ---------- */
+  var sheet=$('zbSheet'), bersaglio=null;
+  function apriSheet(input){ bersaglio=input; sheet.hidden=false; }
   function chiudi(){ sheet.hidden=true; }
-  function scegli(cam){ chiudi(); if(cam) file.setAttribute('capture','environment'); else file.removeAttribute('capture'); file.click(); }
+  function scegli(cam){ chiudi(); if(!bersaglio) return; if(cam) bersaglio.setAttribute('capture','environment'); else bersaglio.removeAttribute('capture'); bersaglio.click(); }
   if(sheet){
-    document.getElementById('zbPlus').addEventListener('click',apri);
-    big.addEventListener('click',apri);
-    document.getElementById('zbOpCam').onclick=function(){ scegli(true); };
-    document.getElementById('zbOpFoto').onclick=function(){ scegli(false); };
-    document.getElementById('zbOpNo').onclick=chiudi;
+    var zf=$('zbFile'), plus=$('zbPlus'); if(plus&&zf) plus.addEventListener('click',function(){ apriSheet(zf); });
+    var add=$('zst-add'), sf=$('zst-file');
+    if(add&&sf) add.addEventListener('click',function(e){ if(e.target===sf) return; e.preventDefault(); apriSheet(sf); });
+    $('zbOpCam').onclick=function(){ scegli(true); };
+    $('zbOpFoto').onclick=function(){ scegli(false); };
+    $('zbOpMetti').onclick=function(){ chiudi(); metti_in.click(); };
+    $('zbOpNo').onclick=chiudi;
     sheet.addEventListener('click',function(e){ if(e.target===sheet) chiudi(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!sheet.hidden) chiudi(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(!sheet.hidden) chiudi(); $('zst-luce').hidden=true; } });
+    document.body.appendChild(sheet); /* sempre sopra a tutto */
   }
+  var fbox=$('zst-foto'); if(fbox&&!fbox.querySelector('.t')) fbox.classList.add('vuota');
+  /* La barra in fondo sparisce mentre si vede il riquadro Crea, così non copre niente */
+  var giu=$('zst-giu'), bar=studio.querySelector('.zst-bar');
+  if(giu&&bar&&'IntersectionObserver' in window) new IntersectionObserver(function(en){ giu.classList.toggle('via',en[0].isIntersecting); },{threshold:0.05}).observe(bar);
+  mostraContinua(); disegna();
 })();
 </script>
 </body></html>
