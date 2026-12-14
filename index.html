@@ -2611,7 +2611,8 @@ body { color: var(--fg); }
     function scegli() {
       var g = ''; try { g = localStorage.getItem(DK) || ''; } catch (e) {}
       if (g !== oggi()) { try { localStorage.setItem(DK, oggi()); } catch (e) {} return mia(); }
-      return PAUSA[Math.floor(Math.random() * PAUSA.length)];
+      var V = ['pausa-italiano.mp3', 'pausa-inglese.mp3', 'pausa-francese.mp3', 'pausa-portoghese.mp3', 'pausa-paso-a-paso.mp3'];
+      return V[Math.floor(Math.random() * V.length)];
     }
     function playIntro(t, src) {
       if (curSong >= 0) songStop();
@@ -2632,25 +2633,25 @@ body { color: var(--fg); }
     };
     function getC() { try { return JSON.parse(localStorage.getItem(CK) || 'null'); } catch (e) { return null; } }
     function setC(o) { try { localStorage.setItem(CK, JSON.stringify(o)); } catch (e) {} }
-    /* 14 dic: dopo la prima canzone suonano a caso SOLO le canzoni della pausa, con un lettore tutto loro */
-    var PAUSA = ['pausa-italiano.mp3', 'pausa-inglese.mp3', 'pausa-francese.mp3', 'pausa-portoghese.mp3', 'pausa-paso-a-paso.mp3'];
-    var pa = new Audio(), cur = -1;
-    function pick() { return Math.floor(Math.random() * PAUSA.length); }
+    /* 14 dic sera: l'avviso della pausa suona UNA volta sola (una lingua), poi partono le canzoni dell'app a caso */
+    function srcOf(sg) { return sg.blob ? mk(sg.blob) : (sg.src || ''); }
+    function pick() { var n = all().length; return n ? Math.floor(Math.random() * n) : -1; }
     function playAt(i, t) {
-      if (!PAUSA[i]) return false;
-      if (curSong >= 0) songStop();
-      pa.src = PAUSA[i]; cur = i;
-      setC({ p: i, t: t || 0 });
-      var seek = function () { try { if (t && pa.duration && t < pa.duration - 1) pa.currentTime = t; } catch (e) {} };
-      if (pa.readyState >= 1) seek(); else pa.addEventListener('loadedmetadata', seek, { once: true });
-      var q = pa.play();
+      var list = all(); if (!list[i]) return false;
+      if (songUrl) { try { URL.revokeObjectURL(songUrl); } catch (e) {} }
+      songUrl = srcOf(list[i]); if (!songUrl) return false;
+      audio.src = songUrl; sel = curSong = i; started = true; markSongs();
+      setC({ i: i, t: t || 0 });
+      var seek = function () { try { if (t && audio.duration && t < audio.duration - 1) audio.currentTime = t; } catch (e) {} };
+      if (audio.readyState >= 1) seek(); else audio.addEventListener('loadedmetadata', seek, { once: true });
+      var q = audio.play();
       if (q && q.catch) q.catch(function () { if (on && window.zoraPauseNeedsTap) window.zoraPauseNeedsTap(); });
       return true;
     }
-    pa.addEventListener('timeupdate', function () { if (on && cur >= 0) setC({ p: cur, t: pa.currentTime }); });
-    pa.addEventListener('ended', function () {
+    audio.addEventListener('timeupdate', function () { if (on && curSong >= 0) setC({ i: curSong, t: audio.currentTime }); });
+    audio.addEventListener('ended', function () {
       if (!on) return;
-      var j = pick(); while (j === cur) j = pick();
+      var n = all().length, j = pick(); if (n > 1) while (j === curSong) j = pick();
       playAt(j, 0);
     });
     window.zoraPauseMusic = {
@@ -2659,12 +2660,12 @@ body { color: var(--fg); }
         var c = getC();
         if (introOn && !intro.paused) { setC({ intro: 1, s: introSrc, t: intro.currentTime }); return; }
         if (c && c.intro) { playIntro(c.t, c.s); return; }
-        if (c && PAUSA[c.p]) playAt(c.p, c.t); else playIntro(0);
+        if (c && all()[c.i]) playAt(c.i, c.t); else playIntro(0);
       },
-      hold: function () { if (introOn) { setC({ intro: 1, s: introSrc, t: intro.currentTime }); intro.pause(); return; } if (cur >= 0) setC({ p: cur, t: pa.currentTime }); pa.pause(); },
-      stop: function () { on = false; introOn = false; intro.pause(); pa.pause(); }
+      hold: function () { if (introOn) { setC({ intro: 1, s: introSrc, t: intro.currentTime }); intro.pause(); return; } if (curSong >= 0) setC({ i: curSong, t: audio.currentTime }); audio.pause(); },
+      stop: function () { on = false; introOn = false; intro.pause(); if (curSong >= 0) songStop(); }
     };
-    new MutationObserver(function () { if (pz.hidden && on) { on = false; introOn = false; intro.pause(); pa.pause(); } })
+    new MutationObserver(function () { if (pz.hidden && on) { on = false; introOn = false; intro.pause(); if (curSong >= 0) songStop(); } })
       .observe(pz, { attributes: true, attributeFilter: ['hidden'] });
   })();
   function renderFirst() {
