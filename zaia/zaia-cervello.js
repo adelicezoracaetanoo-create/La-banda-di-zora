@@ -581,6 +581,55 @@ async function rispostaDiRiserva(env, sistema, contents) {
   } catch (e) { return null; }
 }
 
+// ---------- 15 dic 2026: contatore anonimo del tempo nell'app (per gli sponsor), nel database D1 (collegamento DB) ----------
+// Niente nomi né dati personali: solo un numero a caso per telefono, i secondi passati nell'app e le viste/tocchi degli sponsor.
+let tabelleUso = false;
+async function preparaUso(env) {
+  if (tabelleUso) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS uso (giorno TEXT, dev TEXT, sec INTEGER, PRIMARY KEY (giorno, dev))').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS uso_sponsor (giorno TEXT, nome TEXT, viste INTEGER, tocchi INTEGER, PRIMARY KEY (giorno, nome))').run();
+  tabelleUso = true;
+}
+function giornoRoma(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(d || new Date()); }
+async function contaUso(env, d, h) {
+  if (!env.DB) return risposta({ ok: false }, 200, h);
+  const dev = String(d.dev || '');
+  if (!/^[a-z0-9]{8,40}$/.test(dev)) return risposta({ ok: false }, 200, h);
+  const sec = Math.max(0, Math.min(900, parseInt(d.sec, 10) || 0));
+  const g = giornoRoma();
+  try {
+    await preparaUso(env);
+    const ops = [];
+    if (sec > 0) ops.push(env.DB.prepare('INSERT INTO uso (giorno, dev, sec) VALUES (?, ?, ?) ON CONFLICT (giorno, dev) DO UPDATE SET sec = sec + excluded.sec').bind(g, dev, sec));
+    const sp = d.sp && typeof d.sp === 'object' ? d.sp : {};
+    Object.keys(sp).slice(0, 20).forEach(function (n) {
+      const nome = String(n).slice(0, 60), v = Math.max(0, Math.min(50, parseInt(sp[n].v, 10) || 0)), t = Math.max(0, Math.min(20, parseInt(sp[n].t, 10) || 0));
+      if (nome && (v || t)) ops.push(env.DB.prepare('INSERT INTO uso_sponsor (giorno, nome, viste, tocchi) VALUES (?, ?, ?, ?) ON CONFLICT (giorno, nome) DO UPDATE SET viste = viste + excluded.viste, tocchi = tocchi + excluded.tocchi').bind(g, nome, v, t));
+    });
+    if (ops.length) await env.DB.batch(ops);
+  } catch (e) { return risposta({ ok: false }, 200, h); }
+  return risposta({ ok: true }, 200, h);
+}
+async function numeriUso(env, h) {
+  if (!env.DB) return risposta({ errore: 'Il database non è collegato (manca DB).' }, 503, h);
+  await preparaUso(env);
+  const oggi = giornoRoma(), mese = oggi.slice(0, 7);
+  const dp = new Date(); dp.setUTCDate(1); dp.setUTCMonth(dp.getUTCMonth() - 1);
+  const meseScorso = giornoRoma(new Date(Date.UTC(dp.getUTCFullYear(), dp.getUTCMonth(), 15))).slice(0, 7);
+  async function periodo(cond, par) {
+    const r = await env.DB.prepare('SELECT COUNT(DISTINCT dev) AS persone, COALESCE(SUM(sec), 0) AS sec FROM uso WHERE ' + cond).bind(par).first();
+    const p = r ? r.persone : 0, s = r ? r.sec : 0;
+    return { persone: p, ore: Math.round(s / 36) / 100, minutiMedi: p ? Math.round(s / p / 6) / 10 : 0 };
+  }
+  const sp = await env.DB.prepare('SELECT nome, SUM(viste) AS viste, SUM(tocchi) AS tocchi FROM uso_sponsor WHERE giorno LIKE ? GROUP BY nome ORDER BY viste DESC').bind(mese + '%').all();
+  const giorni = await env.DB.prepare('SELECT giorno, COUNT(*) AS persone, SUM(sec) AS sec FROM uso WHERE giorno LIKE ? GROUP BY giorno ORDER BY giorno').bind(mese + '%').all();
+  return risposta({
+    oggi: await periodo('giorno = ?', oggi), mese: await periodo('giorno LIKE ?', mese + '%'), meseScorso: await periodo('giorno LIKE ?', meseScorso + '%'),
+    nomeMese: mese, nomeMeseScorso: meseScorso, sponsor: sp.results || [],
+    giorni: (giorni.results || []).map(x => ({ giorno: x.giorno, persone: x.persone, ore: Math.round(x.sec / 36) / 100 }))
+  }, 200, h);
+}
+
 function cors(req, env) {
   const origin = req.headers.get('Origin') || '';
   const ok = (env.ORIGINI || '*').split(',').map(s => s.trim());
@@ -633,11 +682,14 @@ export default {
     // Non creano mai cartoni: i cartoni li crea solo Adelice, per le 4 storie che sceglie ogni mese.
     if (!adelice) {
       if (dati.azione === 'storia') return mandaStoria(req, env, dati, h);
+      if (dati.azione === 'conta') return contaUso(env, dati, h);
       return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
     }
     // 13 dic 2026: quali intelligenze sono accese (per la casella "Chi lavora per ZA.IA")
     if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: env.VIDEO_DIRETTO === 'si' && !!env.MAGAZZINO,
       spesaVideo: parseInt(await env.CASETTA.get('spesa-video:' + new Date().toISOString().slice(0, 7)) || '0', 10) / 100, tettoVideo: parseFloat(env.VIDEO_TETTO_EURO || '10') }, 200, h);
+    if (dati.azione === 'conta') return contaUso(env, dati, h);
+    if (dati.azione === 'numeri') return numeriUso(env, h);
     if (dati.azione === 'video') return videoDiretto(req, env, dati, h);
     if (dati.azione === 'immagine') return immagineStudio(req, env, dati, h);
     if (dati.azione === 'storie') return elencoStorie(env, dati, h);

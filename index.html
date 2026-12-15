@@ -993,6 +993,15 @@ body { color: var(--fg); }
               <div id="admSpList"></div>
             </div>
           </details>
+          <details>
+            <summary>Numeri per gli sponsor</summary>
+            <div class="in">
+              <p class="small">Quante persone usano l'app e per quanto tempo, e quante volte si vede e si tocca ogni sponsor. Tutto anonimo: niente nomi, niente dati personali. Servono il cervello di ZA.IA e il tuo codice gi&agrave; salvati.</p>
+              <button class="btn" type="button" id="admNumBtn">Vedi i numeri</button>
+              <p class="msg" id="admNumMsg" aria-live="polite"></p>
+              <div id="admNumOut" class="small"></div>
+            </div>
+          </details>
           <p class="small">Da fare prima della pubblicazione: far rivedere i consigli di sicurezza a un educatore cinofilo o a un veterinario; permessi scritti per foto e video con persone riconoscibili e cani di altri padroni; regole di Google Play per le app per bambini.</p>
         </div>
       </div>
@@ -3421,6 +3430,64 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
 window.ZAIA_CERVELLO = 'https://za-ia.adelice.workers.dev';
 /* 7 dicembre: il sottodominio e' diventato "adelice": se il telefono ha salvato l'indirizzo vecchio, lo correggo da solo (il codice resta quello) */
 try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url&&zc.url.indexOf('adelicezoracaetanoo.workers.dev')>-1){ zc.url=window.ZAIA_CERVELLO; localStorage.setItem('zaiaBrain',JSON.stringify(zc)); } }catch(e){}</script>
+<script>/* 15 dicembre: contatore anonimo del tempo nell'app e degli sponsor (per vendere gli spazi agli sponsor).
+   Niente nomi né dati personali: un numero a caso per telefono, i secondi con l'app aperta e visibile, viste e tocchi degli sponsor.
+   I numeri arrivano al cervello di ZA.IA (database) e Adelice li vede in Impostazioni > Numeri per gli sponsor. */
+(function(){
+  var URL_=window.ZAIA_CERVELLO; if(!URL_) return;
+  /* il numero a caso cambia ogni mese: serve solo a non contare due volte la stessa persona nel mese */
+  function nuovo(){ return (Date.now().toString(36)+Math.random().toString(36).slice(2,12)).replace(/[^a-z0-9]/g,''); }
+  var mese=new Date().toISOString().slice(0,7), dev='';
+  try{ var o=JSON.parse(localStorage.getItem('zoraDev')||'null'); if(o&&o.m===mese&&/^[a-z0-9]{8,40}$/.test(o.id)) dev=o.id; else { dev=nuovo(); localStorage.setItem('zoraDev',JSON.stringify({id:dev,m:mese})); } }catch(e){ dev=nuovo(); }
+  var sec=0, sp={}, last=Date.now();
+  function vis(){ return document.visibilityState==='visible'; }
+  function tick(){ var n=Date.now(), d=Math.round((n-last)/1000); last=n; if(vis()&&d>0&&d<40) sec+=d; if(sec>=300) send(false); }
+  function hasSp(){ for(var k in sp) return true; return false; }
+  function send(beacon){
+    if(sec<=0&&!hasSp()) return;
+    var body=JSON.stringify({azione:'conta',dev:dev,sec:Math.min(sec,900),sp:sp}); sec=0; sp={};
+    try{
+      if(beacon&&navigator.sendBeacon){ navigator.sendBeacon(URL_, new Blob([body],{type:'text/plain'})); return; }
+      fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain'},body:body,keepalive:true}).catch(function(){});
+    }catch(e){}
+  }
+  setInterval(tick,10000);
+  document.addEventListener('visibilitychange',function(){ tick(); if(!vis()) send(true); else last=Date.now(); });
+  window.addEventListener('pagehide',function(){ tick(); send(true); });
+  function nomeSp(b){ var x=b&&b.querySelector('b'); return x?String(x.textContent||'').trim().slice(0,60):''; }
+  function addSp(n,k){ if(!n) return; if(!sp[n]) sp[n]={v:0,t:0}; sp[n][k]++; }
+  document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#sponsorList .sp'); if(b) addSp(nomeSp(b),'t'); },true);
+  if('IntersectionObserver' in window){
+    var visti=new WeakSet();
+    var io=new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting&&!visti.has(en.target)){ visti.add(en.target); addSp(nomeSp(en.target),'v'); } }); },{threshold:0.5});
+    function guarda(){ var box=document.getElementById('sponsorList'); if(!box) return; box.querySelectorAll('.sp').forEach(function(b){ io.observe(b); }); }
+    function avvia(){ guarda(); var box=document.getElementById('sponsorList'); if(box) new MutationObserver(guarda).observe(box,{childList:true}); }
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',avvia); else avvia();
+  }
+  /* Impostazioni private: "Vedi i numeri" */
+  function pronto(){
+    var btn=document.getElementById('admNumBtn'); if(!btn) return;
+    btn.addEventListener('click',function(){
+      var msg=document.getElementById('admNumMsg'), out=document.getElementById('admNumOut');
+      var c=null; try{ c=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); }catch(e){}
+      if(!c||!c.code){ msg.textContent='Prima collega ZA.IA con il tuo codice.'; return; }
+      msg.textContent='Un attimo…'; out.innerHTML='';
+      fetch(c.url||URL_,{method:'POST',headers:{'Content-Type':'application/json','X-ZAIA-Codice':c.code},body:JSON.stringify({azione:'numeri'})})
+        .then(function(r){ return r.json(); }).then(function(j){
+          if(!j||j.errore){ msg.textContent=(j&&j.errore)||'Non riesco a leggere i numeri.'; return; }
+          msg.textContent='';
+          function riga(t,p){ return '<p><b>'+t+':</b> '+p.persone+' persone, '+p.ore+' ore in tutto, '+String(p.minutiMedi).replace('.',',')+' minuti a testa</p>'; }
+          var h=riga('Oggi',j.oggi)+riga('Questo mese ('+j.nomeMese+')',j.mese)+riga('Mese scorso ('+j.nomeMeseScorso+')',j.meseScorso);
+          h+='<p><b>Sponsor questo mese:</b></p>';
+          if(!(j.sponsor||[]).length) h+='<p>Ancora nessun dato.</p>';
+          (j.sponsor||[]).forEach(function(x){ var e=document.createElement('span'); e.textContent=x.nome; h+='<p>'+e.innerHTML+': visto '+x.viste+' volte, toccato '+x.tocchi+' volte</p>'; });
+          out.innerHTML=h;
+        }).catch(function(){ msg.textContent='Non riesco a collegarmi a ZA.IA. Riprova tra poco.'; });
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',pronto); else pronto();
+})();
+</script>
 <!-- ===== ZA.IA il cervello (4 dicembre): chat nell'Area di Adelice, risponde tramite il Worker di Cloudflare ===== -->
 <style>
 #zbrain{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;border:1.2px solid rgba(232,184,74,.85);background:linear-gradient(160deg,rgba(40,70,140,.55),rgba(22,41,90,.55))}
