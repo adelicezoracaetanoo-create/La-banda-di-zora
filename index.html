@@ -3611,7 +3611,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
 <!-- ===== Aggiornamento 6 dicembre: musica di sottofondo bassa da quando si apre l'app (si ferma quando parte un video o una canzone) ===== -->
 <script>
 (function(){
-  var SOTTOFONDO = ''; /* nome del file della canzone di sottofondo nel deposito, es. 'canzone-forever.mp3' (vuoto = spenta) */
+  var SOTTOFONDO = 'canzone-forever.mp3'; /* nome del file della canzone di sottofondo nel deposito, es. 'canzone-forever.mp3' (vuoto = spenta) */
   var VOLUME = 0.12;   /* bassa, per non disturbare */
   if(!SOTTOFONDO) return;
   var a=new Audio(SOTTOFONDO); a.loop=true; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
