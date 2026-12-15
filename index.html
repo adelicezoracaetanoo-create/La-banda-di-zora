@@ -3613,27 +3613,36 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
 <script>
 (function(){
   var SOTTOFONDO = 'canzone-forever.mp3'; /* nome del file della canzone di sottofondo nel deposito, es. 'canzone-forever.mp3' (vuoto = spenta) */
-  var VOLUME = 0.12;   /* bassa, per non disturbare */
+  var VOLUME = 0.06;   /* 15 dic: molto bassa, solo di fondo (anche se si alza il volume del telefono resta molto più bassa di video e canzoni) */
   if(!SOTTOFONDO) return;
-  var a=new Audio(SOTTOFONDO); a.loop=true; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
-  var partita=false, fermi=0;
-  function altri(){ return Array.prototype.some.call(document.querySelectorAll('video,audio'),function(m){ return m!==a && !m.paused && !m.ended && !m.muted && m.getAttribute('data-sottofondo')!=='1'; }); }
-  /* 15 dic: la canzone parte quando si entra nella home, dopo il video di Zora e il benvenuto di Adelice */
+  /* 15 dic: suona UNA volta sola mentre si legge la home; non si ripete; appena si aprono le Canzoni, la TV o parte un video/canzone si spegne per sempre (fino alla prossima apertura dell'app) */
+  var a=new Audio(SOTTOFONDO); a.loop=false; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
+  var partita=false, finita=false, sbloccata=false;
+  /* volume bloccato basso anche sui telefoni che ignorano a.volume (iPhone): passa da un "rubinetto" Web Audio */
+  var ctx=null;
+  function rubinetto(){ if(ctx) { if(ctx.state==='suspended') ctx.resume(); return; } try{ var C=window.AudioContext||window.webkitAudioContext; if(!C) return; ctx=new C(); var g=ctx.createGain(); g.gain.value=VOLUME; ctx.createMediaElementSource(a).connect(g); g.connect(ctx.destination); a.volume=1; }catch(e){ ctx=null; a.volume=VOLUME; } }
   function vis(id){ var e=document.getElementById(id); return !!(e && e.isConnected && !e.hidden && getComputedStyle(e).display!=='none'); }
   function ingresso(){ return vis('splash') || vis('porta'); }
-  var sbloccata=false;
-  function prova(){ if(document.hidden||altri()||ingresso()) return; var p=a.play(); if(p&&p.catch) p.catch(function(){}); partita=true; }
+  function basta(){ finita=true; try{ a.pause(); }catch(e){} }
+  function prova(){ if(finita||partita||document.hidden||ingresso()) return; partita=true; var p=a.play(); if(p&&p.catch) p.catch(function(){ partita=false; }); }
+  a.addEventListener('ended',function(){ finita=true; });
   /* i telefoni fanno partire l'audio solo dopo un tocco: al primo tocco la sblocco in silenzio, poi parte da sola nella home */
-  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function primo(){
-    if(partita) return;
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){
+    if(partita||finita) return;
+    rubinetto();
     if(!ingresso()){ prova(); return; }
     if(!sbloccata){ sbloccata=true; a.muted=true; var p=a.play(); var fine=function(){ if(!partita){ a.pause(); a.currentTime=0; } a.muted=false; }; if(p&&p.then) p.then(fine,function(){ a.muted=false; }); else fine(); }
   },{capture:true,passive:true}); });
-  window.addEventListener('zora-porta-chiusa',function(){ setTimeout(function(){ partita=true; prova(); },900); });
-  /* parte un video o una canzone: il sottofondo si ferma; quando finiscono, riprende piano */
-  document.addEventListener('play',function(e){ if(e.target!==a){ a.pause(); } },true);
-  ['pause','ended'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(e.target===a||!partita) return; clearTimeout(fermi); fermi=setTimeout(prova,1200); },true); });
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) a.pause(); else if(partita) prova(); });
+  window.addEventListener('zora-porta-chiusa',function(){ setTimeout(prova,900); });
+  /* parte un video o una canzone con l'audio: il sottofondo si spegne e non torna più (i video muti non contano) */
+  document.addEventListener('play',function(e){ var m=e.target; if(m===a||m.muted) return; basta(); },true);
+  /* si aprono le Canzoni o la TV dei cartoni: il sottofondo si spegne e non torna più */
+  document.addEventListener('click',function(e){ var t=e.target&&e.target.closest; if(!t) return;
+    if(e.target.closest('[data-go="canzoni"],#tvbox,#tvplay,#tvposter,#tvscreen')) basta(); },true);
+  var sc=document.getElementById('screen-canzoni');
+  if(sc && window.MutationObserver) new MutationObserver(function(){ if(!sc.hidden) basta(); }).observe(sc,{attributes:true,attributeFilter:['hidden']});
+  /* telefono in tasca o schermo spento: si ferma; quando si torna riprende da dove era, solo se non è finita */
+  document.addEventListener('visibilitychange',function(){ if(document.hidden){ if(!a.paused) a.pause(); } else if(partita&&!finita&&a.currentTime>0){ var p=a.play(); if(p&&p.catch) p.catch(function(){}); } });
 })();
 </script>
 <!-- ===== Aggiornamento 6 dicembre: ZA.IA prepara il fotogramma per continuare la scena con una foto nuova ===== -->
