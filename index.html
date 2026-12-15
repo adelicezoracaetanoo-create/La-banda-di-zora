@@ -3635,7 +3635,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   },{capture:true,passive:true}); });
   window.addEventListener('zora-porta-chiusa',function(){ setTimeout(prova,900); });
   /* parte un video o una canzone con l'audio: il sottofondo si spegne e non torna più (i video muti non contano) */
-  document.addEventListener('play',function(e){ var m=e.target; if(m===a||m.muted) return; basta(); },true);
+  document.addEventListener('play',function(e){ var m=e.target; if(m===a||m.muted||!partita||finita) return; if(ingresso()||(m.closest&&m.closest('#zsurprise,#splash,#porta'))) return; basta(); },true); /* 15 dic: il video di Zora all'apertura, la porta di Adelice e lo scoiattolo sorpresa NON spengono la canzone */
   /* si aprono le Canzoni o la TV dei cartoni: il sottofondo si spegne e non torna più */
   document.addEventListener('click',function(e){ var t=e.target&&e.target.closest; if(!t) return;
     if(e.target.closest('[data-go="canzoni"],#tvbox,#tvplay,#tvposter,#tvscreen')) basta(); },true);
