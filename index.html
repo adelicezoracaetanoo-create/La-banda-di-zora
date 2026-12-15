@@ -1812,6 +1812,7 @@ body { color: var(--fg); }
   function close() {
     if (done) return;
     done = true;
+    try { window.dispatchEvent(new Event('zora-porta-chiusa')); } catch (e) {}
     clearTimeout(watch1); clearTimeout(watch2);
     porta.classList.add('out');
     try { v.pause(); } catch (e) {}
@@ -3617,9 +3618,18 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   var a=new Audio(SOTTOFONDO); a.loop=true; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
   var partita=false, fermi=0;
   function altri(){ return Array.prototype.some.call(document.querySelectorAll('video,audio'),function(m){ return m!==a && !m.paused && !m.ended && !m.muted && m.getAttribute('data-sottofondo')!=='1'; }); }
-  function prova(){ if(document.hidden||altri()) return; var p=a.play(); if(p&&p.catch) p.catch(function(){}); partita=true; }
-  /* i telefoni fanno partire l'audio solo dopo il primo tocco: parte al primo tocco (anche su ENTRA) */
-  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function primo(){ if(!partita) prova(); },{capture:true,passive:true}); });
+  /* 15 dic: la canzone parte quando si entra nella home, dopo il video di Zora e il benvenuto di Adelice */
+  function vis(id){ var e=document.getElementById(id); return !!(e && e.isConnected && !e.hidden && getComputedStyle(e).display!=='none'); }
+  function ingresso(){ return vis('splash') || vis('porta'); }
+  var sbloccata=false;
+  function prova(){ if(document.hidden||altri()||ingresso()) return; var p=a.play(); if(p&&p.catch) p.catch(function(){}); partita=true; }
+  /* i telefoni fanno partire l'audio solo dopo un tocco: al primo tocco la sblocco in silenzio, poi parte da sola nella home */
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function primo(){
+    if(partita) return;
+    if(!ingresso()){ prova(); return; }
+    if(!sbloccata){ sbloccata=true; a.muted=true; var p=a.play(); var fine=function(){ if(!partita){ a.pause(); a.currentTime=0; } a.muted=false; }; if(p&&p.then) p.then(fine,function(){ a.muted=false; }); else fine(); }
+  },{capture:true,passive:true}); });
+  window.addEventListener('zora-porta-chiusa',function(){ setTimeout(function(){ partita=true; prova(); },900); });
   /* parte un video o una canzone: il sottofondo si ferma; quando finiscono, riprende piano */
   document.addEventListener('play',function(e){ if(e.target!==a){ a.pause(); } },true);
   ['pause','ended'].forEach(function(ev){ document.addEventListener(ev,function(e){ if(e.target===a||!partita) return; clearTimeout(fermi); fermi=setTimeout(prova,1200); },true); });
@@ -4604,7 +4614,7 @@ body.zreading #back{opacity:0!important}
 </script>
 <!-- ===== 14 dicembre: scritta "PLAY" sopra la Z dell'apertura, cosi' tutti capiscono che si tocca ===== -->
 <style>
-.zsplay::before{content:"PLAY";position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:8px;font-family:var(--f-display,inherit);font-size:22px;font-weight:700;letter-spacing:3px;white-space:nowrap;color:#ffe08a;text-shadow:0 0 10px rgba(255,201,51,.9),0 2px 4px rgba(0,0,0,.7);pointer-events:none}
+.zsplay::before{content:"PLAY";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:8px;font-family:var(--f-display,inherit);font-size:22px;font-weight:700;letter-spacing:3px;white-space:nowrap;color:#ffe08a;text-shadow:0 0 10px rgba(255,201,51,.9),0 2px 4px rgba(0,0,0,.7);pointer-events:none}
 .zsplay{width:112px!important;height:132px!important}
 .portaBtn{width:100px!important;height:118px!important;margin-left:-50px!important;bottom:calc(5% + env(safe-area-inset-bottom,0px))!important}
 /* 14 dicembre: icone in alto e in basso un po' piu' grandi */
