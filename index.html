@@ -3541,6 +3541,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
         (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(function(){b.textContent='Copiato!'},function(){b.textContent='Seleziona a mano'}); };
       if(/Prompt per Flow/i.test(m.testo)) b.textContent='Copia il prompt per Flow';
       d.appendChild(b);
+      if(/Prompt per Flow/i.test(m.testo)){ var vb=document.createElement('button'); vb.type='button'; vb.className='zbcopy'; vb.textContent='🎥 Crea con Veo'; vb.onclick=function(){ var x=m.testo.match(/Prompt per Flow[^\n]*\n([\s\S]+)/i); if(window.zaiaVeoDa) window.zaiaVeoDa(x?x[1]:m.testo); }; d.appendChild(vb); }
       if(window.zaiaArchivia){ var ab=document.createElement('button'); ab.type='button'; ab.className='zbcopy'; ab.textContent='💾 Salva nell\'archivio'; ab.onclick=function(){ window.zaiaArchivia(m.testo,ab); }; d.appendChild(ab); }
       if(m.rif&&m.rif.length&&window.zaiaMostraRif){ var rb=document.createElement('button'); rb.type='button'; rb.className='zbcopy'; rb.textContent='📚 Foto da caricare in Flow: '+m.rif.join(', '); rb.onclick=function(){ window.zaiaMostraRif(m.rif,d,rb); }; d.appendChild(rb); } }
     return d;
@@ -4479,6 +4480,8 @@ body.zreading #back{opacity:0!important}
     chiama({azione:'motori'}).then(function(j){ if(j&&!j.errore){ acceso=!!j.video; aggiorna(); } }); }
   $('zst-x').onclick=function(){ $('zstudio').hidden=true; $('zst-set').hidden=true; document.documentElement.style.overflow=''; };
   var b=$('zst-apri'); if(b) b.onclick=apri; window.zaiaStudio=apri;
+  /* 16 dic 2026 (Adelice): accanto a Flow c'e' anche Veo. Porta la scena nello Studio con Veo gia' scelto; il video parte solo quando lei tocca Crea e conferma il costo. */
+  window.zaiaVeoDa=function(testo){ S.tipo='video'; S.motore='veo'; S.estendi=null; var t=String(testo||'').replace(/```[a-z]*\n?/gi,'').trim(); if(t) $('zst-txt').value=t; apri(); var z=$('zstudio'); if(z) z.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400); };
   aggiorna();
 })();
 </script>
@@ -4586,6 +4589,7 @@ body.zreading #back{opacity:0!important}
     act.appendChild(bottone('➡️ Estendi',function(){ iniziaContinua(el,s); },'cont'));
     if(el.tipo==='scena'){
       act.appendChild(bottone('📋 Apri in Flow',function(){ var w=window.open('https://labs.google/fx/tools/flow','_blank'); copia(el.prompt||el.testo).then(function(){ if(!w) alert('Prompt copiato! Apri Flow e incolla.'); }); }));
+      act.appendChild(bottone('🎥 Crea con Veo',function(){ if(window.zaiaVeoDa) window.zaiaVeoDa(el.testo||el.prompt); }));
     } else if(el.tipo==='video'){
       act.appendChild(bottone('⛶ Schermo intero',function(){ var vv=c.querySelector('video'); try{ (vv.requestFullscreen||vv.webkitRequestFullscreen||vv.webkitEnterFullscreen).call(vv); }catch(e){} vv.play().catch(function(){}); }));
       if(el.veoId) act.appendChild(bottone('➕ Allunga con Veo',function(){ if(window.zaiaStudioSet){ window.zaiaStudioSet('tipo','video'); window.zaiaStudioSet('motore','veo'); window.zaiaStudioSet('estendi',el.veoId); } studio.scrollIntoView({behavior:'smooth'}); }));
