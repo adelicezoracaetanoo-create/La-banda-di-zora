@@ -10,6 +10,8 @@
   "workers_dev": true,
   "keep_vars": true,
   "observability": { "enabled": true },
+  // Veo diretto acceso il 16 dicembre 2026 (chiesto da Adelice). Tetto di spesa: 10 euro al mese.
+  "vars": { "VIDEO_DIRETTO": "si" },
   // Magazzino R2 per l'archivio (10 GB gratis), collegato il 13 dicembre 2026
   "r2_buckets": [
     { "binding": "MAGAZZINO", "bucket_name": "zaia-magazzino" }
