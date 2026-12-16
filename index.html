@@ -3164,6 +3164,7 @@ var w=document.querySelector('.tabs .wrap');if(w){w.className+=' z5';var g=docum
   pb.addEventListener('click',function(){ if(history.state&&history.state.z==='page') history.back(); else { tab('feed'); showBack(false); } });
   document.querySelectorAll('.tabs .tab').forEach(function(b){ b.addEventListener('click',function(){ var g=b.getAttribute('data-go'); if(g==='feed'){ showBack(false); } else if(!(history.state&&history.state.z==='page')){ history.pushState({z:'page'},''); showBack(true); } else showBack(true); }); });
   addEventListener('popstate',function(e){
+    if(window.zaiaPop&&window.zaiaPop(e)) return;   /* 16 dic: Indietro dentro ZA.IA o nell'Area di Adelice lo gestisce ZA.IA */
     var z=e.state&&e.state.z;
     if(z==='menu'){ tab('feed'); showBack(false); openMenu(false); }      /* dalla pagina si torna al menu */
     else if(z==='page'){ if(menuOpen) closeMenu(true); }
@@ -4348,6 +4349,43 @@ body.zreading #back{opacity:0!important}
 .zst-luce img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .zst-luce button{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:#c0392b;color:#fff;font-size:20px}
 
+
+/* ===== 16 dic 2026: ZA.IA come Flow, tre schermate (Progetti · Progetto · Crea) ===== */
+.zst-ptop{display:none;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
+.zst-ptop b{font:700 26px var(--f-body,inherit);color:#ffe27a;white-space:nowrap}
+.zst-ptop button{min-height:48px;padding:0 18px;white-space:nowrap;border-radius:999px;border:1px solid rgba(232,184,74,.7);background:rgba(10,20,50,.7);color:#fff4c2;font:700 18px var(--f-body,inherit);cursor:pointer}
+#zstudio[data-vista] .zst-storie-tit,#zstudio[data-vista] .zst-st.nuova{display:none}
+#zstudio[data-vista="progetti"] .zst-ptop{display:flex}
+#zstudio[data-vista="progetti"] .zst-top,#zstudio[data-vista="progetti"] .zst-bar,#zstudio[data-vista="progetti"] .zst-schede,#zstudio[data-vista="progetti"] .zst-gal,#zstudio[data-vista="progetti"] .zst-giu,#zstudio[data-vista="progetti"] .zst-cerca{display:none!important}
+#zstudio[data-vista="progetto"] .zst-bar,#zstudio[data-vista="progetto"] .zst-storie{display:none!important}
+#zstudio[data-vista="crea"] .zst-schede,#zstudio[data-vista="crea"] .zst-gal,#zstudio[data-vista="crea"] .zst-storie,#zstudio[data-vista="crea"] .zst-giu,#zstudio[data-vista="crea"] .zst-cerca,#zstudio[data-vista="crea"] #zst-menu{display:none!important}
+#zstudio[data-vista="progetto"] .zst-giu.via{opacity:1;pointer-events:auto;transform:none}
+/* elenco dei progetti, come Flow: copertina a sinistra, nome e data, quanti, ⋮ */
+#zstudio[data-vista] .zst-storie{grid-template-columns:1fr;gap:12px}
+#zstudio[data-vista] .zst-st{display:grid;grid-template-columns:92px minmax(0,1fr) 30px;grid-template-rows:auto auto auto;column-gap:14px;row-gap:2px;align-items:center;padding:8px;border-radius:20px}
+#zstudio[data-vista] .zst-st .cop{grid-row:1/4;grid-column:1;width:92px;aspect-ratio:1/1;border-radius:16px}
+#zstudio[data-vista] .zst-st b{grid-column:2;font-size:17px;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zstudio[data-vista] .zst-st small{grid-column:2;font-size:14px;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zstudio[data-vista] .zst-st .zst-data{color:#ffe27a}
+#zstudio[data-vista] .zst-tre{grid-column:3;grid-row:1/4;font-size:28px;color:#fff4c2;text-align:center;padding:10px 0;cursor:pointer}
+/* griglia del progetto: solo immagini, si toccano per aprirle */
+#zstudio[data-vista] .zst-gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#zstudio[data-vista] .zst-gal .zst-card{border-radius:16px;cursor:pointer}
+#zstudio[data-vista] .zst-gal .zst-card .zst-act,#zstudio[data-vista] .zst-gal .zst-card .zst-desc,#zstudio[data-vista] .zst-gal .zst-card .zst-mis{display:none}
+#zstudio[data-vista] .zst-gal .zst-card:has(.zst-wait) .zst-act{display:flex}
+#zstudio[data-vista] .zst-gal .zst-card img,#zstudio[data-vista] .zst-gal .zst-card video{aspect-ratio:3/4;object-fit:cover;pointer-events:none}
+#zstudio[data-vista] .zst-gal .zst-card .zst-scena{aspect-ratio:3/4;min-height:0}
+/* scena aperta grande, con Modifica ed Estendi sotto (come Flow) */
+html.zst-blocca{overflow:hidden}
+.zst-card.aperta{position:fixed;inset:0;z-index:125;border:0;border-radius:0;overflow:auto;background:#0a142e;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 64px) 14px calc(env(safe-area-inset-bottom,0px) + 16px);gap:8px}
+.zst-card.aperta img,.zst-card.aperta video{max-height:68dvh;object-fit:contain;border-radius:14px;pointer-events:auto}
+.zst-card.aperta .zst-scena{border-radius:14px;min-height:40dvh}
+.zst-card.aperta .zst-scena p{-webkit-line-clamp:unset;font-size:17px}
+.zst-card.aperta .zst-desc{-webkit-line-clamp:unset;font-size:15px}
+.zst-card.aperta .zst-act{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0}
+.zst-card.aperta .zst-act button,.zst-card.aperta .zst-act a{flex:1 1 45%;min-height:54px;border-radius:16px;font-size:17px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.7);color:#fff4c2;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.zst-card.aperta .zst-act button:first-child,.zst-card.aperta .zst-act button.cont{flex:1 1 45%;min-height:62px;font-size:19px;font-weight:800}
+.zst-chiudi{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;width:50px;height:50px;border-radius:16px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.85);color:#ffe27a;font:700 24px inherit;cursor:pointer;z-index:2}
 #zst-set h4{margin:12px 0 6px;color:#ffe27a;font-size:15px}
 #zst-set .op{display:flex;flex-wrap:wrap;gap:6px}
 #zst-set .op button{border:1px solid rgba(232,184,74,.7);background:rgba(10,20,50,.6);color:#fff4c2;border-radius:14px;padding:9px 12px;font:600 14px inherit;cursor:pointer;text-align:left}
@@ -4374,6 +4412,7 @@ body.zreading #back{opacity:0!important}
     </div>
     <p id="zst-costo"></p>
   </div>
+  <div class="zst-ptop" id="zst-ptop"><b>✨ Progetti</b><button type="button" id="zst-nuovo">＋ Nuovo</button></div>
   <div class="zst-schede" id="zst-schede" role="tablist">
     <button type="button" data-f="tutti" class="on">Tutti</button>
     <button type="button" data-f="immagine">🖼️ Immagini</button>
@@ -4483,7 +4522,7 @@ body.zreading #back{opacity:0!important}
   $('zst-x').onclick=function(){ $('zstudio').hidden=true; $('zst-set').hidden=true; document.documentElement.style.overflow=''; };
   var b=$('zst-apri'); if(b) b.onclick=apri; window.zaiaStudio=apri;
   /* 16 dic 2026 (Adelice): accanto a Flow c'e' anche Veo. Porta la scena nello Studio con Veo gia' scelto; il video parte solo quando lei tocca Crea e conferma il costo. */
-  window.zaiaVeoDa=function(testo){ S.tipo='video'; S.motore='veo'; S.estendi=null; var t=String(testo||'').replace(/```[a-z]*\n?/gi,'').trim(); if(t) $('zst-txt').value=t; apri(); var z=$('zstudio'); if(z) z.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400); };
+  window.zaiaVeoDa=function(testo){ S.tipo='video'; S.motore='veo'; S.estendi=null; var t=String(testo||'').replace(/```[a-z]*\n?/gi,'').trim(); if(t) $('zst-txt').value=t; apri(); if(window.zaiaVaiCrea) window.zaiaVaiCrea(); var z=$('zstudio'); if(z) z.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400); };
   aggiorna();
 })();
 </script>
@@ -4546,7 +4585,7 @@ body.zreading #back{opacity:0!important}
     var p=(el.tipo==='video'&&src)?ultimoFotogramma(src):Promise.resolve(el.tipo==='immagine'&&src?null:null);
     p.then(function(f){ if(f&&window.zaiaStudioFoto) window.zaiaStudioFoto(f); });
     if(el.tipo==='immagine'&&el.blob){ var r=new FileReader(); r.onload=function(){ var u=r.result; if(window.zaiaStudioFoto) window.zaiaStudioFoto({url:u,tipo:el.blob.type||'image/jpeg',base64:u.split(',')[1]}); }; r.readAsDataURL(el.blob); }
-    $('zst-txt').value=''; studio.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400);
+    $('zst-txt').value=''; vai('crea'); setTimeout(function(){ $('zst-txt').focus(); },400);
   }
 
   /* ---------- API usata dallo Studio quando crea qualcosa ---------- */
@@ -4576,27 +4615,27 @@ body.zreading #back{opacity:0!important}
     var c=document.createElement('div'); c.className='zst-card'; var s=src(el), voluto=el.formato||'';
     var mis=document.createElement('div'); mis.className='zst-mis';
     if(el.tipo==='video'){
-      var v=document.createElement('video'); v.controls=true; v.playsInline=true; v.preload='metadata'; v.src=s; c.appendChild(v);
+      var v=document.createElement('video'); v.controls=false; v.playsInline=true; v.preload='metadata'; v.src=s+'#t=0.3'; c.appendChild(v);
       v.onloadedmetadata=function(){ misura(mis,v.videoWidth,v.videoHeight,voluto); };
       c.appendChild(mis);
     } else if(el.tipo==='immagine'){
-      var im=document.createElement('img'); im.alt=el.testo||'Immagine'; im.src=s; im.onclick=function(){ luce(s); }; c.appendChild(im);
+      var im=document.createElement('img'); im.alt=el.testo||'Immagine'; im.src=s; im.onclick=function(){ if(c.classList.contains('aperta')) luce(s); }; c.appendChild(im);
       im.onload=function(){ misura(mis,im.naturalWidth,im.naturalHeight,''); }; c.appendChild(mis);
     } else {
       var sc=document.createElement('div'); sc.className='zst-scena'; sc.innerHTML='<b>🎬 Scena per Flow'+(voluto?' · '+voluto:'')+'</b>'; var tt=document.createElement('p'); tt.textContent=el.testo; sc.appendChild(tt); c.appendChild(sc);
     }
     if(el.testo&&el.tipo!=='scena'){ var d=document.createElement('p'); d.className='zst-desc'; d.textContent=el.testo; c.appendChild(d); }
     var act=document.createElement('div'); act.className='zst-act';
-    act.appendChild(bottone('✏️ Modifica',function(){ continua=null; mostraContinua(); $('zst-txt').value=el.testo||''; if(el.formato&&window.zaiaStudioSet) window.zaiaStudioSet('formato',el.formato); studio.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400); }));
+    act.appendChild(bottone('✏️ Modifica',function(){ continua=null; mostraContinua(); $('zst-txt').value=el.testo||''; if(el.formato&&window.zaiaStudioSet) window.zaiaStudioSet('formato',el.formato); vai('crea'); setTimeout(function(){ $('zst-txt').focus(); },400); }));
     act.appendChild(bottone('➡️ Estendi',function(){ iniziaContinua(el,s); },'cont'));
     if(el.tipo==='scena'){
       act.appendChild(bottone('📋 Apri in Flow',function(){ var w=window.open('https://labs.google/fx/tools/flow','_blank'); copia(el.prompt||el.testo).then(function(){ if(!w) alert('Prompt copiato! Apri Flow e incolla.'); }); }));
       act.appendChild(bottone('🎥 Crea con Veo',function(){ if(window.zaiaVeoDa) window.zaiaVeoDa(el.testo||el.prompt); }));
     } else if(el.tipo==='video'){
       act.appendChild(bottone('⛶ Schermo intero',function(){ var vv=c.querySelector('video'); try{ (vv.requestFullscreen||vv.webkitRequestFullscreen||vv.webkitEnterFullscreen).call(vv); }catch(e){} vv.play().catch(function(){}); }));
-      if(el.veoId) act.appendChild(bottone('➕ Allunga con Veo',function(){ if(window.zaiaStudioSet){ window.zaiaStudioSet('tipo','video'); window.zaiaStudioSet('motore','veo'); window.zaiaStudioSet('estendi',el.veoId); } studio.scrollIntoView({behavior:'smooth'}); }));
+      if(el.veoId) act.appendChild(bottone('➕ Allunga con Veo',function(){ if(window.zaiaStudioSet){ window.zaiaStudioSet('tipo','video'); window.zaiaStudioSet('motore','veo'); window.zaiaStudioSet('estendi',el.veoId); } vai('crea'); }));
     } else {
-      act.appendChild(bottone('📷 Usa la foto',function(){ if(window.zaiaStudioFoto){ var r=new FileReader(); r.onload=function(){ window.zaiaStudioFoto({url:r.result,tipo:(el.blob&&el.blob.type)||'image/jpeg',base64:r.result.split(',')[1]}); studio.scrollIntoView({behavior:'smooth'}); }; if(el.blob) r.readAsDataURL(el.blob); } }));
+      act.appendChild(bottone('📷 Usa la foto',function(){ if(window.zaiaStudioFoto){ var r=new FileReader(); r.onload=function(){ window.zaiaStudioFoto({url:r.result,tipo:(el.blob&&el.blob.type)||'image/jpeg',base64:r.result.split(',')[1]}); vai('crea'); }; if(el.blob) r.readAsDataURL(el.blob); } }));
     }
     if(s&&el.tipo!=='scena'){ var a=document.createElement('a'); a.href=s; a.download='zaia-'+el.id+(el.tipo==='video'?'.mp4':'.jpg'); a.textContent='💾 Salva'; act.appendChild(a); }
     act.appendChild(bottone('🗑️',function(){ if(confirm('Togliere questa cosa dalla storia?')) togli(el.id).then(disegna); },'via'));
@@ -4607,11 +4646,11 @@ body.zreading #back{opacity:0!important}
     $('zst-nome').textContent='📁 '+storiaOra().nome;
     elementi(ora).then(function(tutti){
       Array.prototype.slice.call(g.children).forEach(function(x){ if(!x.querySelector('.zst-wait')) x.remove(); });
-      libera();
+      if(!aperta) libera();
       var q=cerca.toLowerCase();
       var vis=tutti.filter(function(e){ return (filtro==='tutti'||e.tipo===filtro) && (!q||(e.testo+' '+e.prompt).toLowerCase().indexOf(q)>-1); });
       if(!vis.length){ var v=document.createElement('div'); v.className='zst-vuoto';
-        v.innerHTML=q?'Niente trovato con questa parola.':(filtro==='tutti'?'Questa storia è ancora vuota.<br>Scrivi qui sopra la prima scena da 8 secondi e tocca ✦ Crea.':'Ancora nessun'+(filtro==='video'?' video':'a immagine')+' in questa storia.'); g.appendChild(v); }
+        v.innerHTML=q?'Niente trovato con questa parola.':(filtro==='tutti'?'Questo progetto è ancora vuoto.<br>Tocca ✦ Crea qui sotto: carica la foto e scrivi la prima scena.':'Ancora nessun'+(filtro==='video'?' video':'a immagine')+' in questa storia.'); g.appendChild(v); }
       vis.forEach(function(e){ g.appendChild(schedaEl(e)); });
       disegnaStorie();
     });
@@ -4637,17 +4676,20 @@ body.zreading #back{opacity:0!important}
         else fig.textContent='🐾';
         b.appendChild(fig);
         var n=document.createElement('b'); n.textContent=st.nome; b.appendChild(n);
-        var c=document.createElement('small'); c.textContent=[ns?ns+' scen'+(ns>1?'e':'a'):'',nf?nf+' foto':'',nv?nv+' video':''].filter(Boolean).join(' · ')||'vuota'; b.appendChild(c);
-        b.onclick=function(){ ora=st.id; try{localStorage.setItem(OK,ora)}catch(e){} continua=null; mostraContinua(); disegna(); studio.scrollIntoView({behavior:'smooth',block:'start'}); };
+        var dt=document.createElement('small'); dt.className='zst-data'; dt.textContent='📅 '+dataBella(st.quando); b.appendChild(dt);
+        var c=document.createElement('small'); c.textContent=[ns?'🎬 '+ns+' scen'+(ns>1?'e':'a'):'',nf?'🖼️ '+nf:'',nv?'🎥 '+nv:''].filter(Boolean).join('  ')||'vuoto'; b.appendChild(c);
+        var tre=document.createElement('span'); tre.className='zst-tre'; tre.textContent='⋮'; tre.setAttribute('role','button'); tre.setAttribute('aria-label','Rinomina o elimina'); b.appendChild(tre);
+        tre.onclick=function(ev){ ev.stopPropagation(); ora=st.id; try{localStorage.setItem(OK,ora)}catch(e){} $('zst-menu').onclick(); };
+        b.onclick=function(){ ora=st.id; try{localStorage.setItem(OK,ora)}catch(e){} continua=null; mostraContinua(); filtro='tutti'; segnaFiltro(); disegna(); vai('progetto'); };
         box.appendChild(b);
       });
       var nb=document.createElement('button'); nb.type='button'; nb.className='zst-st nuova'; nb.innerHTML='<div class="cop">＋</div><b>Nuova storia</b><small>es. Giornata al parco</small>';
-      nb.onclick=function(){ var nome=(prompt('Come si chiama la nuova storia?','Giornata al parco con Zora')||'').trim(); if(!nome) return;
-        var st={id:nuovoId(),nome:nome,quando:Date.now()}; storie.unshift(st); salvaLista(storie); ora=st.id; try{localStorage.setItem(OK,ora)}catch(e){} continua=null; mostraContinua(); filtro='tutti'; disegna(); studio.scrollIntoView({behavior:'smooth',block:'start'}); };
+      nb.onclick=function(){ var nome=(prompt('Come si chiama il nuovo progetto?',dataBella(Date.now()))||'').trim(); if(!nome) return;
+        var st={id:nuovoId(),nome:nome,quando:Date.now()}; storie.unshift(st); salvaLista(storie); ora=st.id; try{localStorage.setItem(OK,ora)}catch(e){} continua=null; mostraContinua(); filtro='tutti'; segnaFiltro(); disegna(); vai('progetto'); vai('crea'); };
       box.insertBefore(nb,box.firstChild);
     });
   }
-  $('zst-ind').onclick=function(){ $('zst-storie').scrollIntoView({behavior:'smooth',block:'center'}); };
+  $('zst-ind').onclick=function(){ indietro(); };
   $('zst-menu').onclick=function(){
     var st=storiaOra(), sc=prompt('Storia «'+st.nome+'»\n\nScrivi il nuovo nome per rinominarla,\noppure scrivi ELIMINA per toglierla con tutto quello che c\'è dentro.',st.nome);
     if(sc==null) return; sc=sc.trim(); if(!sc) return;
@@ -4658,17 +4700,17 @@ body.zreading #back{opacity:0!important}
     st.nome=sc; salvaLista(storie); disegna(); };
 
   /* ---------- Foto grande ---------- */
-  function luce(u){ var l=$('zst-luce'); l.querySelector('img').src=u; l.hidden=false; }
-  $('zst-luce').onclick=function(){ $('zst-luce').hidden=true; };
+  function luce(u){ var l=$('zst-luce'); l.querySelector('img').src=u; l.hidden=false; spingi('luce'); }
+  $('zst-luce').onclick=function(){ if(history.state&&history.state.zs==='luce') history.back(); else $('zst-luce').hidden=true; };
 
   /* ---------- In fondo: 🔍 Cerca · ✦ Crea · ⬆️ Carica ---------- */
   var cbox=$('zst-cerca');
   $('zst-g-cerca').onclick=function(){ cbox.hidden=!cbox.hidden; if(!cbox.hidden){ $('zst-gal').before(cbox); cbox.focus(); cbox.scrollIntoView({behavior:'smooth',block:'center'}); } else { cbox.value=''; cerca=''; disegna(); } };
   cbox.oninput=function(){ cerca=cbox.value.trim(); disegna(); };
-  $('zst-g-crea').onclick=function(){ studio.scrollIntoView({behavior:'smooth',block:'start'}); setTimeout(function(){ $('zst-txt').focus(); },400); };
+  $('zst-g-crea').onclick=function(){ vai('crea'); setTimeout(function(){ $('zst-txt').focus(); },400); };
   var metti_in=$('zst-metti');
   $('zst-g-carica').onclick=function(){ metti_in.click(); };
-  metti_in.onchange=function(e){ var fs=Array.prototype.slice.call(e.target.files); e.target.value='';
+  metti_in.onchange=function(e){ if(vista!=='progetto') vai('progetto'); var fs=Array.prototype.slice.call(e.target.files); e.target.value='';
     Promise.all(fs.map(function(f,i){ var tipo=/^video\//.test(f.type)?'video':'immagine'; return metti({id:nuovoId(),p:ora,tipo:tipo,blob:f,testo:f.name.replace(/\.[^.]+$/,''),quando:Date.now()+i}); }))
       .then(function(){ filtro='tutti'; Array.prototype.forEach.call(document.querySelectorAll('#zst-schede button'),function(x){ x.classList.toggle('on',x.getAttribute('data-f')==='tutti'); }); disegna(); $('zst-gal').scrollIntoView({behavior:'smooth',block:'start'}); },
             function(){ alert('Non sono riuscita a salvare: forse il telefono ha poco spazio.'); }); };
@@ -4687,13 +4729,76 @@ body.zreading #back{opacity:0!important}
     $('zbOpMetti').onclick=function(){ chiudi(); metti_in.click(); };
     $('zbOpNo').onclick=chiudi;
     sheet.addEventListener('click',function(e){ if(e.target===sheet) chiudi(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(!sheet.hidden) chiudi(); $('zst-luce').hidden=true; } });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ if(!sheet.hidden) chiudi(); else if(history.state&&history.state.zs) history.back(); } });
     document.body.appendChild(sheet); /* sempre sopra a tutto */
   }
   var fbox=$('zst-foto'); if(fbox&&!fbox.querySelector('.t')) fbox.classList.add('vuota');
   /* La barra in fondo sparisce mentre si vede il riquadro Crea, così non copre niente */
   var giu=$('zst-giu'), bar=studio.querySelector('.zst-bar');
   if(giu&&bar&&'IntersectionObserver' in window) new IntersectionObserver(function(en){ giu.classList.toggle('via',en[0].isIntersecting); },{threshold:0.05}).observe(bar);
+
+  /* ===== 16 dic 2026 (Adelice): ZA.IA come Flow, in tre schermate =====
+     1) Progetti (elenco con copertina, data, quanti) · 2) dentro il progetto (Tutti/Immagini/Video, in fondo Cerca · Crea · Carica)
+     3) Crea (foto, testo, caselline). Toccando una scena si apre grande con Modifica ed Estendi.
+     Stato in un posto solo (vista + scheda aperta). Il tasto Indietro del telefono torna alla schermata prima, senza uscire dall'app. */
+  var vista='progetti', aperta=null, ritorno=null, rimesse=[];
+  function dataBella(t){ try{ return new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t||Date.now())); }catch(e){ return new Date(t||Date.now()).toLocaleString(); } }
+  function segnaFiltro(){ Array.prototype.forEach.call(document.querySelectorAll('#zst-schede button'),function(x){ x.classList.toggle('on',x.getAttribute('data-f')===filtro); }); }
+  var LIV={progetti:0,progetto:1,crea:2,scheda:2,luce:3};
+  function statoBase(){ var st=history.state; if(st&&typeof st==='object'&&st.zs){ var c={}; for(var k in st) if(k!=='zs'&&k!=='zd') c[k]=st[k]; return c; } return st&&typeof st==='object'?st:{}; }
+  function spingi(nome){ var b=statoBase(), n={}; for(var k in b) n[k]=b[k]; if(!n.z) n.z='page'; n.zs=nome; n.zd=((history.state&&history.state.zd)||0)+1; try{ history.pushState(n,''); }catch(e){} }
+  function cambia(nome){ var n={}; var b=history.state||{}; for(var k in b) n[k]=b[k]; if(!n.z) n.z='page'; n.zs=nome; if(!n.zd) n.zd=1; try{ history.replaceState(n,''); }catch(e){} }
+  function chiudiScheda(){ if(!aperta) return; var c=aperta; aperta=null; var v=c.querySelector('video'); if(v){ try{v.pause()}catch(e){} v.controls=false; }
+    var x=c.querySelector('.zst-chiudi'); if(x) x.remove(); c.classList.remove('aperta'); if(ritorno&&ritorno.parentNode){ rimesse.push(c); ritorno.parentNode.replaceChild(c,ritorno); } else c.remove(); ritorno=null; document.documentElement.classList.remove('zst-blocca'); }
+  function apriScheda(c){ if(aperta===c) return; chiudiScheda(); aperta=c; ritorno=document.createComment('scheda'); c.parentNode.replaceChild(ritorno,c); document.body.appendChild(c);
+    c.classList.add('aperta'); document.documentElement.classList.add('zst-blocca');
+    var x=document.createElement('button'); x.type='button'; x.className='zst-chiudi'; x.setAttribute('aria-label','Indietro'); x.textContent='←'; x.onclick=function(){ indietro(); }; c.insertBefore(x,c.firstChild);
+    var v=c.querySelector('video'); if(v){ v.controls=true; v.play().catch(function(){}); } }
+  function mostra(v){
+    vista=v; studio.setAttribute('data-vista',v==='scheda'||v==='luce'?'progetto':v);
+    if(v!=='scheda'&&v!=='luce') chiudiScheda();
+    if(v!=='luce'){ var l=$('zst-luce'); if(l) l.hidden=true; }
+    if(v==='progetti'){ var cb=$('zst-cerca'); if(cb&&!cb.hidden){ cb.hidden=true; cb.value=''; cerca=''; } disegnaStorie(); }
+    var nm=$('zst-nome'); if(nm) nm.textContent=(v==='crea'?'✦ Crea · ':'📁 ')+storiaOra().nome;
+    if(v!=='scheda'&&v!=='luce') try{ studio.scrollIntoView({block:'start'}); }catch(e){}
+  }
+  /* vai: cambia schermata e lascia una traccia nella cronologia, cosi' Indietro funziona */
+  function vai(v){
+    var ora_=vista;
+    if(v===ora_) return mostra(v);
+    if(v==='progetti'){ var d=(history.state&&history.state.zs&&history.state.zd)||0; if(d>0){ history.go(-d); return; } return mostra(v); }
+    if(LIV[v]>LIV[ora_]) { spingi(v); return mostra(v); }
+    if(LIV[v]===LIV[ora_]){ cambia(v); return mostra(v); }   /* da scheda aperta a Crea: Indietro torna al progetto */
+    var passi=LIV[ora_]-LIV[v]; if(history.state&&history.state.zs){ history.go(-passi); return; } mostra(v);
+  }
+  function indietro(){ if(history.state&&history.state.zs) history.back(); else if(vista!=='progetti') mostra(vista==='crea'||vista==='scheda'?'progetto':'progetti'); }
+  window.zaiaVaiCrea=function(){ vai('crea'); };
+  /* l'app chiede prima a ZA.IA se il tasto Indietro tocca a lei */
+  var admin=document.getElementById('sheet-admin');
+  window.zaiaPop=function(e){ var st=e.state||{}; if(st.zs||vista!=='progetti'||aperta) return true; if(admin&&!admin.hidden&&!st.zadm) return true; return false; };
+  /* Area di Adelice aperta: Indietro la chiude invece di uscire dall'app */
+  if(admin&&'MutationObserver' in window) new MutationObserver(function(){
+    var st=history.state||{};
+    if(!admin.hidden&&!st.zadm){ var n={}; for(var k in st) n[k]=st[k]; if(!n.z) n.z='page'; n.zadm=1; delete n.zs; delete n.zd; try{ history.pushState(n,''); }catch(e){} }
+    else if(admin.hidden&&st.zadm){ if(vista!=='progetti') mostra('progetti'); var d=(st.zd||0)+1; try{ history.go(-d); }catch(e){} }
+  }).observe(admin,{attributes:true,attributeFilter:['hidden']});
+  /* il tasto Indietro del telefono (e la freccia del browser): resta dentro ZA.IA */
+  addEventListener('popstate',function(e){ var st=e.state, z=st&&st.zs;
+    if(admin&&!admin.hidden&&!(st&&st.zadm)){ if(vista!=='progetti') mostra('progetti'); var bk=document.getElementById('back'); if(bk) bk.click(); else admin.hidden=true; return; }
+    if(!z){ if(vista!=='progetti') mostra('progetti'); return; }
+    if(z==='luce'){ return; }
+    if(z==='scheda'){ var l=$('zst-luce'); if(l) l.hidden=true; vista='scheda'; if(!aperta) mostra('progetto'); return; }
+    mostra(z);
+  });
+  /* tocco su una scena nella griglia: si apre grande (Modifica · Estendi · ...) */
+  $('zst-gal').addEventListener('click',function(e){ var c=e.target.closest&&e.target.closest('.zst-card'); if(!c||c.classList.contains('aperta')||c.querySelector('.zst-wait')) return;
+    if(e.target.closest('.zst-act')) return; e.preventDefault(); e.stopPropagation(); spingi('scheda'); vista='scheda'; apriScheda(c); },true);
+  /* quando tocchi Crea e parte la creazione, si torna dentro il progetto e si vede "Sto creando…" */
+  if('MutationObserver' in window) new MutationObserver(function(m){ if(vista!=='crea'){ rimesse=[]; return; } for(var i=0;i<m.length;i++) for(var j=0;j<m[i].addedNodes.length;j++){ var n=m[i].addedNodes[j]; if(n.nodeType===1&&n.classList&&n.classList.contains('zst-card')){ var ri=rimesse.indexOf(n); if(ri>-1){ rimesse.splice(ri,1); continue; } vai('progetto'); return; } } }).observe($('zst-gal'),{childList:true});
+  $('zst-nuovo').onclick=function(){ var nb=$('zst-storie').querySelector('.zst-st.nuova'); if(nb) nb.click(); };
+  /* se la pagina e' stata ricaricata a meta', si riparte pulito */
+  if(history.state&&history.state.zs){ var pul=statoBase(); try{ history.replaceState(pul,''); }catch(e){} }
+  vista='progetti'; studio.setAttribute('data-vista','progetti');   /* si parte sempre dai Progetti, come Flow */
   mostraContinua(); disegna();
 })();
 </script>
