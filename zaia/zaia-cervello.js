@@ -485,7 +485,7 @@ async function indicePronto(env) {
 }
 
 // ---- Video diretto con Google (aggiunto il 13 dic 2026) — SPENTO finché Adelice non lo accende ----
-// Si accende mettendo la variabile VIDEO_DIRETTO = si su Cloudflare. È A PAGAMENTO (non c'è parte gratis):
+// 16 dic 2026: ACCESO di base (chiesto da Adelice). Si spegne solo mettendo VIDEO_DIRETTO = no su Cloudflare. È A PAGAMENTO (non c'è parte gratis):
 // a 360p (scelto da Adelice il 13 dic: il piu' economico) circa 0,023 dollari al secondo, a 720p circa 0,07. Il video finito va nel Magazzino e ZA.IA ne dà il link.
 const MODELLO_VIDEO = 'gemini-omni-1.2-flash';
 function trovaVideo(o) {
@@ -495,7 +495,7 @@ function trovaVideo(o) {
   return null;
 }
 async function videoDiretto(req, env, d, h) {
-  if (env.VIDEO_DIRETTO !== 'si') return risposta({ errore: 'Il video diretto con Google è SPENTO (è a pagamento: circa 0,19 € per 8 secondi a 360p). Per ora usa Flow con il tuo abbonamento. Si accende quando vuoi tu.' }, 403, h);
+  if (String(env.VIDEO_DIRETTO || '').trim().toLowerCase() === 'no') return risposta({ errore: 'Il video diretto con Google è SPENTO (è a pagamento: circa 0,19 € per 8 secondi a 360p). Per ora usa Flow con il tuo abbonamento. Si accende quando vuoi tu.' }, 403, h);
   if (!env.MAGAZZINO) return risposta({ errore: 'Manca il Magazzino R2 per salvare il video.' }, 503, h);
   const prompt = String(d.prompt || '').trim().slice(0, 4000);
   if (!prompt) return risposta({ errore: 'Scrivi prima il prompt della scena.' }, 400, h);
@@ -686,7 +686,7 @@ export default {
       return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
     }
     // 13 dic 2026: quali intelligenze sono accese (per la casella "Chi lavora per ZA.IA")
-    if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: env.VIDEO_DIRETTO === 'si' && !!env.MAGAZZINO,
+    if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: String(env.VIDEO_DIRETTO || '').trim().toLowerCase() !== 'no' && !!env.MAGAZZINO, videoPerche: !env.MAGAZZINO ? 'manca il Magazzino R2' : (String(env.VIDEO_DIRETTO || '').trim().toLowerCase() === 'no' ? 'VIDEO_DIRETTO = no' : ''),
       spesaVideo: parseInt(await env.CASETTA.get('spesa-video:' + new Date().toISOString().slice(0, 7)) || '0', 10) / 100, tettoVideo: parseFloat(env.VIDEO_TETTO_EURO || '10') }, 200, h);
     if (dati.azione === 'conta') return contaUso(env, dati, h);
     if (dati.azione === 'numeri') return numeriUso(env, h);
