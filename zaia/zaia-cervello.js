@@ -1,6 +1,7 @@
 // ZA.IA - il cervello (Cloudflare Worker)
 // Riceve le domande dall'Area di Adelice e risponde con Claude (se c'è ANTHROPIC_KEY) oppure con Gemini.
 // La chiave di Google NON sta qui: sta nei "Segreti" del Worker (GEMINI_KEY).
+// 16 dic 2026: facoltativo GCP_SA_KEY (file JSON dell'account di servizio za-ia): se c'è, immagini e video usano Vertex AI e il credito Google Cloud.
 // Facoltativa: ANTHROPIC_KEY (chiave di Claude). Se c'è, la chat e le scene le scrive Claude; immagini e controlli restano a Google.
 // Anche il codice di accesso sta nei Segreti (CODICE): senza quel codice il cervello risponde solo alla Casetta.
 // Le storie e le foto della Casetta stanno in un archivio Workers KV collegato con il nome CASETTA.
@@ -210,6 +211,81 @@ async function segnaStoria(env, d, h) {
   return risposta({ ok: true }, 200, h);
 }
 
+// ---------- Vertex AI (16 dic 2026, chiesto da Adelice) ----------
+// Se su Cloudflare c'e' il segreto GCP_SA_KEY (il file JSON della chiave dell'account di servizio za-ia),
+// immagini e video passano da Vertex AI e consumano il credito di Google Cloud (i 269).
+// Se GCP_SA_KEY manca, tutto resta come prima (chiave GEMINI_KEY di AI Studio). La chat e i testi restano sempre su GEMINI_KEY.
+const MODELLO_VIDEO_VERTEX = 'veo-3.1-fast-generate-001';
+let tokenVertex = null, scadenzaVertex = 0;
+function vertexAcceso(env) { return !!(env.GCP_SA_KEY && String(env.GCP_SA_KEY).trim()); }
+function datiVertex(env) { return JSON.parse(String(env.GCP_SA_KEY).trim()); }
+function b64url(x) {
+  const u = typeof x === 'string' ? new TextEncoder().encode(x) : new Uint8Array(x);
+  let bin = ''; for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function chiaveVertex(env) {
+  if (tokenVertex && Date.now() < scadenzaVertex) return tokenVertex;
+  const sa = datiVertex(env);
+  const pem = String(sa.private_key || '').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = base64InByte(pem);
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const ora = Math.floor(Date.now() / 1000);
+  const testa = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const corpo = b64url(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/cloud-platform', aud: 'https://oauth2.googleapis.com/token', iat: ora, exp: ora + 3600 }));
+  const firmaJwt = b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(testa + '.' + corpo)));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + testa + '.' + corpo + '.' + firmaJwt });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error('La chiave di Vertex (GCP_SA_KEY) non funziona: ' + (j.error_description || j.error || ('errore ' + r.status)));
+  tokenVertex = j.access_token; scadenzaVertex = Date.now() + 50 * 60 * 1000;
+  return tokenVertex;
+}
+// Immagini: stessa richiesta di prima, ma su Vertex se c'e' GCP_SA_KEY. Restituisce una Response come fetch.
+async function googleImmagini(env, corpo) {
+  const modello = env.MODELLO_IMMAGINI || MODELLO_IMMAGINI;
+  if (!vertexAcceso(env)) {
+    return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modello}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY }, body: JSON.stringify(corpo)
+    });
+  }
+  let tok;
+  try { tok = await chiaveVertex(env); } catch (e) { return new Response(JSON.stringify({ error: { message: String(e.message || e) } }), { status: 401 }); }
+  const progetto = datiVertex(env).project_id, luogo = env.VERTEX_LUOGO_IMMAGINI || 'global';
+  const host = luogo === 'global' ? 'aiplatform.googleapis.com' : luogo + '-aiplatform.googleapis.com';
+  return fetch(`https://${host}/v1/projects/${progetto}/locations/${luogo}/publishers/google/models/${modello}:generateContent`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify(corpo)
+  });
+}
+// Video con Veo su Vertex: parte, aspetta che Google finisca (1-3 minuti) e restituisce { data, mime_type } oppure { errore }
+async function videoVertex(env, opz) {
+  let tok;
+  try { tok = await chiaveVertex(env); } catch (e) { return { errore: String(e.message || e) }; }
+  const progetto = datiVertex(env).project_id, luogo = env.VERTEX_LUOGO_VIDEO || 'us-central1';
+  const modello = env.MODELLO_VIDEO_VERTEX || MODELLO_VIDEO_VERTEX;
+  const base = `https://${luogo}-aiplatform.googleapis.com/v1/projects/${progetto}/locations/${luogo}/publishers/google/models/${modello}`;
+  const istanza = { prompt: opz.prompt };
+  if (opz.modo === 'foto' && opz.foto[0]) istanza.image = { bytesBase64Encoded: opz.foto[0].base64, mimeType: opz.foto[0].tipo || 'image/jpeg' };
+  if (opz.modo === 'ingredienti' && opz.foto.length) istanza.referenceImages = opz.foto.map(x => ({ image: { bytesBase64Encoded: x.base64, mimeType: x.tipo || 'image/jpeg' }, referenceType: 'asset' }));
+  if (opz.modo === 'estendi' && opz.video) istanza.video = { bytesBase64Encoded: opz.video, mimeType: 'video/mp4' };
+  const parametri = { aspectRatio: opz.formato, sampleCount: 1, durationSeconds: 8, generateAudio: true, resolution: opz.risoluzione };
+  const avvio = await fetch(base + ':predictLongRunning', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify({ instances: [istanza], parameters: parametri }) });
+  const ja = await avvio.json().catch(() => ({}));
+  if (!avvio.ok || !ja.name) return { errore: erroreChiaro(ja, avvio.status) };
+  for (let i = 0; i < 40; i++) { // al massimo circa 6 minuti
+    await new Promise(r => setTimeout(r, 9000));
+    const c = await fetch(base + ':fetchPredictOperation', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify({ operationName: ja.name }) });
+    const jc = await c.json().catch(() => ({}));
+    if (!c.ok) return { errore: erroreChiaro(jc, c.status) };
+    if (!jc.done) continue;
+    if (jc.error) return { errore: erroreChiaro({ error: jc.error }, 500) };
+    const v = ((jc.response || {}).videos || [])[0];
+    if (v && v.bytesBase64Encoded) return { data: v.bytesBase64Encoded, mime_type: v.mimeType || 'video/mp4' };
+    if ((jc.response || {}).raiMediaFilteredCount) return { errore: 'Google ha bloccato il video per le sue regole di sicurezza. Prova a cambiare le parole o la foto.' };
+    return { errore: 'Google non ha restituito il video. Riprova o cambia il prompt.' };
+  }
+  return { errore: 'Google ci sta mettendo troppo. Riprova fra qualche minuto.' };
+}
+
 // ---------- Archivio delle foto dei personaggi (solo Adelice): le registri una volta, ZA.IA le usa da sola quando nomini il personaggio ----------
 // 13 dic 2026: gli errori di Google spiegati in italiano semplice (prima arrivavano in inglese)
 function erroreChiaro(j, status) {
@@ -217,6 +293,7 @@ function erroreChiaro(j, status) {
   if (/API key not valid|API_KEY_INVALID|API key expired/i.test(m)) return 'La chiave di Google non funziona (scaduta o sbagliata): va ricontrollata su Cloudflare, nel segreto GEMINI_KEY di za-ia.';
   if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m)) return 'Per adesso hai finito la quota gratis di Google. Riprova fra un po\' (la quota si ricarica da sola).';
   if (status === 503 || /overloaded|UNAVAILABLE/i.test(m)) return 'Google in questo momento è sovraccarico. Riprova fra un minuto.';
+  if (status === 403 || /PERMISSION_DENIED/i.test(m)) return 'Google dice che l\'account di servizio za-ia non ha il permesso (ruolo Agent Platform User / Vertex AI User) oppure il modello non è attivo sul progetto: ' + m;
   if (/billing|FAILED_PRECONDITION|paid/i.test(m)) return 'Questa cosa di Google è a pagamento e sulla chiave non è attiva la fatturazione.';
   if (/SAFETY|blocked|prohibited/i.test(m)) return 'Google ha bloccato la richiesta per le sue regole di sicurezza. Prova a cambiare le parole o la foto.';
   return 'Google: ' + (m || ('errore ' + status));
@@ -509,7 +586,9 @@ async function videoDiretto(req, env, d, h) {
   const qualita = COSTI[d.qualita] ? d.qualita : (COSTI[env.VIDEO_QUALITA] ? env.VIDEO_QUALITA : '360p');
   // Studio (13 dic): modo testo / foto / ingredienti (fino a 3 foto) / estendi (allunga un video gia' fatto)
   const modoV = ['testo', 'foto', 'ingredienti', 'estendi'].includes(d.modo) ? d.modo : ((d.immagine || (d.immagini && d.immagini.length)) ? 'foto' : 'testo');
-  const costo = modoV === 'estendi' ? Math.round(COSTI[qualita] * 10 / 8) : COSTI[qualita];
+  // 16 dic: con Vertex (Veo 3.1 Fast, 8 secondi con audio, circa 0,15 dollari al secondo) il costo stimato è più alto e lo paga il credito di Google Cloud
+  const COSTI_VERTEX = { '360p': 110, '720p': 110, '1080p': 110, '4k': 300 };
+  const costo = vertexAcceso(env) ? COSTI_VERTEX[qualita] : (modoV === 'estendi' ? Math.round(COSTI[qualita] * 10 / 8) : COSTI[qualita]);
   if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Questo video costa circa ${(costo / 100).toFixed(2)} €. Decidi tu se continuare.` }, 402, h);
   const input = [{ type: 'text', text: prompt }];
   const foto = (Array.isArray(d.immagini) ? d.immagini : (d.immagine ? [d.immagine] : [])).filter(x => x && x.base64).slice(0, 3);
@@ -522,6 +601,12 @@ async function videoDiretto(req, env, d, h) {
     const b = new Uint8Array(await vid.arrayBuffer()); let bin = ''; for (let i = 0; i < b.length; i += 32768) bin += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
     input.push({ type: 'video', data: btoa(bin), mime_type: 'video/mp4' }); task = 'extend';
   }
+  let v;
+  if (vertexAcceso(env)) {
+    // Vertex (credito Google Cloud): Veo fa 720p, 1080p o 4K; 360p diventa 720p
+    v = await videoVertex(env, { prompt, modo: modoV, foto, formato: (d.formato === '9:16' || d.verticale) ? '9:16' : '16:9', risoluzione: qualita === '360p' ? '720p' : qualita, video: modoV === 'estendi' ? (input.find(x => x.type === 'video') || {}).data : null });
+    if (v.errore) return risposta({ errore: v.errore }, 502, h);
+  } else {
   const g = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
@@ -529,8 +614,9 @@ async function videoDiretto(req, env, d, h) {
   });
   const j = await g.json().catch(() => ({}));
   if (!g.ok) return risposta({ errore: erroreChiaro(j, g.status) }, 502, h);
-  const v = trovaVideo(j);
+  v = trovaVideo(j);
   if (!v) return risposta({ errore: 'Google non ha restituito il video. Riprova o cambia il prompt.' }, 502, h);
+  }
   const id = 'video-' + Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 6);
   await env.MAGAZZINO.put('archivio/' + id, base64InByte(v.data), { httpMetadata: { contentType: v.mime_type || v.mimeType || 'video/mp4' } });
   const voce = { id, titolo: ('Video: ' + prompt).slice(0, 80), tipo: 'video', testo: prompt, tag: 'video diretto', file: { tipo: 'video/mp4', nome: id + '.mp4', kb: Math.round(v.data.length * 0.75 / 1024), r2: true }, data: new Date().toISOString(), aggiornato: new Date().toISOString() };
@@ -552,10 +638,7 @@ async function immagineStudio(req, env, d, h) {
   if (foto.some(x => x.base64.length > 7e6)) return risposta({ errore: 'Una foto è troppo grande.' }, 400, h);
   const testo = 'Immagine della serie animata "La Banda di Zora", stile cartone animato per famiglie, luce calda. Ogni personaggio compare una sola volta, niente scritte. Se ci sono foto di riferimento, copia esattamente l\'aspetto dei personaggi. Richiesta: ' + prompt;
   const parts = [{ text: testo }].concat(foto.map(x => ({ inline_data: { mime_type: x.tipo || 'image/jpeg', data: x.base64 } })));
-  const gi = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.MODELLO_IMMAGINI || MODELLO_IMMAGINI}:generateContent`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ['16:9', '9:16', '1:1'].includes(d.formato) ? d.formato : '16:9' } } })
-  });
+  const gi = await googleImmagini(env, { contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: ['16:9', '9:16', '1:1'].includes(d.formato) ? d.formato : '16:9' } } });
   const ji = await gi.json().catch(() => ({}));
   if (!gi.ok) return risposta({ errore: erroreChiaro(ji, gi.status) }, 502, h);
   const pic = ((((ji.candidates || [])[0] || {}).content || {}).parts || []).find(p => p.inline_data || p.inlineData);
@@ -686,7 +769,7 @@ export default {
       return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
     }
     // 13 dic 2026: quali intelligenze sono accese (per la casella "Chi lavora per ZA.IA")
-    if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: String(env.VIDEO_DIRETTO || '').trim().toLowerCase() !== 'no' && !!env.MAGAZZINO, videoPerche: !env.MAGAZZINO ? 'manca il Magazzino R2' : (String(env.VIDEO_DIRETTO || '').trim().toLowerCase() === 'no' ? 'VIDEO_DIRETTO = no' : ''),
+    if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, vertex: vertexAcceso(env), claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: String(env.VIDEO_DIRETTO || '').trim().toLowerCase() !== 'no' && !!env.MAGAZZINO, videoPerche: !env.MAGAZZINO ? 'manca il Magazzino R2' : (String(env.VIDEO_DIRETTO || '').trim().toLowerCase() === 'no' ? 'VIDEO_DIRETTO = no' : ''),
       spesaVideo: parseInt(await env.CASETTA.get('spesa-video:' + new Date().toISOString().slice(0, 7)) || '0', 10) / 100, tettoVideo: parseFloat(env.VIDEO_TETTO_EURO || '10') }, 200, h);
     if (dati.azione === 'conta') return contaUso(env, dati, h);
     if (dati.azione === 'numeri') return numeriUso(env, h);
@@ -712,14 +795,10 @@ export default {
       let testo = CARTONE + (soloAnimali ? '\n' + REGOLA_UTENTI : '');
       if (dati.medaglietta) testo += '\n- Aggiungi al cane un collare dorato elegante con una medaglietta a forma di Z (il simbolo della Banda di Zora).';
       if (dati.nota) testo += '\nRichiesta di Adelice: ' + String(dati.nota).slice(0, 1000);
-      const gi = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.MODELLO_IMMAGINI || MODELLO_IMMAGINI}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-        body: JSON.stringify({
+      const gi = await googleImmagini(env, {
           contents: [{ role: 'user', parts: [{ text: testo }, { inline_data: { mime_type: im.tipo || 'image/jpeg', data: im.base64 } }] }],
           generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
-        })
-      });
+        });
       const ji = await gi.json().catch(() => ({}));
       if (!gi.ok) return risposta({ errore: erroreChiaro(ji, gi.status) }, 502, h);
       const parts = (((ji.candidates || [])[0] || {}).content || {}).parts || [];
@@ -750,11 +829,7 @@ Crea il fotogramma successivo:
 - Stessa forma (verticale/orizzontale) della prima immagine.`;
       if (dati.nota) testo += '\nCosa succede (richiesta di Adelice): ' + String(dati.nota).slice(0, 1000);
       const parts = [{ text: testo }].concat(imgs.map(x => ({ inline_data: { mime_type: x.tipo || 'image/jpeg', data: x.base64 } })));
-      const gf = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.MODELLO_IMMAGINI || MODELLO_IMMAGINI}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } })
-      });
+      const gf = await googleImmagini(env, { contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } });
       const jf = await gf.json().catch(() => ({}));
       if (!gf.ok) return risposta({ errore: erroreChiaro(jf, gf.status) }, 502, h);
       const pf = (((jf.candidates || [])[0] || {}).content || {}).parts || [];
