@@ -3977,8 +3977,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
 </style>
 <script>
 (function(){
-  /* ogni volta che si apre l'app, le Impostazioni chiedono di nuovo la password */
-  try{ localStorage.removeItem('zAdmOk'); }catch(_){}
+  /* 16 dic: la password NON si chiede piu' a ogni apertura: messa una volta, resta valida 30 giorni su quel telefono (si richiude con "Chiudi a chiave") */
   var b=document.getElementById('openAdmin'); if(!b) return;
   var HOLD=5000, t0=0, raf=0, tmr=0, allow=false, taps=0, tapT=0;
   var ring=document.createElement('span'); ring.className='zhold'; ring.setAttribute('aria-hidden','true'); b.appendChild(ring);
