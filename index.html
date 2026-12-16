@@ -4467,7 +4467,9 @@ body.zreading #back{opacity:0!important}
     if(S.motore==='flow'){ var p='Animated cartoon video, '+(S.formato==='9:16'?'vertical 9:16':'horizontal 16:9')+', 8 seconds. Use the uploaded reference images exactly: never change the characters, each character appears only once, no extra dogs, no text on screen. '+(cont?cont+' ':'')+'Scene: '+t;
       if(window.zaiaProgetti) zaiaProgetti.creato(null,{tipo:'scena',testo:t,prompt:p,formato:S.formato});
       var w=window.open('https://labs.google/fx/tools/flow','_blank'); copia(p).then(function(){ alert(w?'Prompt copiato! In Flow carica le foto, poi tieni premuto e Incolla.':'Prompt copiato! Apri Flow e incolla.'); }); return; }
-    if(!acceso){ alert('Veo diretto è spento (a pagamento). Per ora usa Flow: tocca "Con cosa" e scegli Flow.'); return; }
+    if(!acceso&&window.zaiaVideoAcceso) acceso=true;
+    /* 16 dic 2026: se ZA.IA non ha ancora risposto, lo richiedo adesso al cervello prima di dire che Veo e' spento */
+    if(!acceso){ $('zst-go').disabled=true; chiama({azione:'motori'}).then(function(j){ $('zst-go').disabled=false; if(j&&!j.errore&&j.video){ acceso=true; aggiorna(); $('zst-go').onclick(); } else alert(j&&j.errore?j.errore:'Veo diretto è spento (a pagamento). Per ora usa Flow: tocca "Con cosa" e scegli Flow.'); }); return; }
     var stima=((S.estendi?Math.round(CENT[S.qualita]*10/8):CENT[S.qualita])/100).toFixed(2).replace('.',',');
     if(!confirm('Creare '+(n>1?n+' video':'il video')+' con Veo in '+S.qualita+'? Costa circa '+(n>1?(parseFloat(stima.replace(',','.'))*n).toFixed(2).replace('.',',')+' € in tutto':stima+' €')+'.')) return;
     if(window.zaiaProgetti) zaiaProgetti.fineContinua();
@@ -4476,7 +4478,8 @@ body.zreading #back{opacity:0!important}
     conLimite({azione:'video',prompt:(cont?cont+' ':'')+t,qualita:S.qualita,formato:S.formato,modo:S.estendi?'estendi':S.modo,estendiId:S.estendi,immagini:foto.map(function(x){return {tipo:x.tipo,base64:x.base64}})},c3,function(j){mostraVideo(c3,j); S.estendi=null; aggiorna();});
     })();
   };
-  function apri(){ var z=$('zstudio'); if(z.classList.contains('zst-inline')){ z.scrollIntoView({behavior:'smooth',block:'start'}); aggiorna(); return; } z.hidden=false; document.documentElement.style.overflow='hidden'; aggiorna();
+  function chiediMotori(){ chiama({azione:'motori'}).then(function(j){ if(j&&!j.errore){ acceso=!!j.video; aggiorna(); } }); }
+  function apri(){ var z=$('zstudio'); if(!acceso) chiediMotori(); if(z.classList.contains('zst-inline')){ z.scrollIntoView({behavior:'smooth',block:'start'}); aggiorna(); return; } z.hidden=false; document.documentElement.style.overflow='hidden'; aggiorna();
     chiama({azione:'motori'}).then(function(j){ if(j&&!j.errore){ acceso=!!j.video; aggiorna(); } }); }
   $('zst-x').onclick=function(){ $('zstudio').hidden=true; $('zst-set').hidden=true; document.documentElement.style.overflow=''; };
   var b=$('zst-apri'); if(b) b.onclick=apri; window.zaiaStudio=apri;
