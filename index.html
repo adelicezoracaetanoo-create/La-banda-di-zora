@@ -661,6 +661,7 @@ body { color: var(--fg); }
           <a class="tool" href="https://claude.ai" target="_blank" rel="noopener">Claude</a>
           <a class="tool" href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a>
           <a class="tool" href="https://labs.google/fx/tools/flow" target="_blank" rel="noopener">Flow</a>
+          <a class="tool" href="https://console.cloud.google.com/vertex-ai/studio/media?project=la-banda-di-zora" target="_blank" rel="noopener">Veo</a>
           <a class="tool" href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a>
           <a class="tool" href="https://apps.apple.com/it/app/id1018368216" target="_blank" rel="noopener">Cantina</a>
           <a class="tool" href="https://console.cloud.google.com" target="_blank" rel="noopener">Google Cloud</a>
@@ -4845,6 +4846,81 @@ html.zst-blocca{overflow:hidden}
   if(history.state&&history.state.zs){ var pul=statoBase(); try{ history.replaceState(pul,''); }catch(e){} }
   vista='progetti'; studio.setAttribute('data-vista','progetti');   /* si parte sempre dai Progetti, come Flow */
   mostraContinua(); disegna();
+})();
+</script>
+<style>
+/* ===== 16 dic 2026 sera (Adelice): Crea a schermo intero, come il riquadro di Flow =====
+   Foto in alto, testo, sotto subito ✦ Crea. Le impostazioni stanno dietro ⚙ (come in Flow).
+   Toccando Crea per un video si sceglie con cosa: Flow o Veo. */
+html.zst-pieno{overflow:hidden}
+#zstudio[data-vista="crea"]{position:fixed!important;inset:0!important;z-index:140!important;margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 50% 0%,#24407e,#16295a 60%,#0f1f47)!important;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px calc(env(safe-area-inset-bottom,0px) + 18px)!important;display:flex!important;flex-direction:column;gap:12px}
+#zstudio[data-vista="crea"] .zst-top{display:flex!important;align-items:center;gap:10px}
+#zstudio[data-vista="crea"] #zst-ind{width:50px;height:50px;flex:none;border-radius:16px;font-size:24px}
+#zstudio[data-vista="crea"] .zst-bar{flex:1;display:flex;flex-direction:column;background:none!important;border:0!important;padding:0!important}
+#zstudio[data-vista="crea"] .zst-box{flex:1;display:flex;flex-direction:column;gap:12px;padding:14px!important;border-radius:26px!important}
+#zstudio[data-vista="crea"] #zst-txt{min-height:140px;max-height:none;font-size:19px;line-height:1.4;border-radius:16px;background:rgba(10,20,50,.45);padding:12px}
+#zstudio[data-vista="crea"] .zst-row{display:none}
+#zstudio[data-vista="crea"].zst-imp .zst-row{display:flex;padding:8px;border-radius:16px;background:rgba(10,20,50,.5)}
+#zstudio[data-vista="crea"] #zp-motore{display:none!important}
+#zstudio[data-vista="crea"] #zst-go{display:none}
+.zst-linea{display:none;gap:8px;align-items:center}
+#zstudio[data-vista="crea"] .zst-linea{display:flex}
+.zst-linea button{min-height:50px;border-radius:999px;border:1px solid rgba(232,184,74,.7);background:rgba(80,115,195,.35);color:#ffe27a;font:700 17px var(--f-body,inherit);padding:0 14px;cursor:pointer;white-space:nowrap}
+.zst-linea #zst-imp{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#zst-crea2{display:none}
+#zstudio[data-vista="crea"] #zst-crea2{display:block;width:100%;height:66px;border-radius:20px;border:0;background:linear-gradient(160deg,#ffe27a,#e8b84a);color:#16295a;font:800 24px var(--f-body,inherit);cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35);margin-top:auto}
+#zstudio[data-vista="crea"] #zst-costo{display:none}
+#zst-scegli{position:fixed;inset:0;z-index:160;background:rgba(4,10,28,.72);display:flex;align-items:flex-end}
+#zst-scegli[hidden]{display:none}
+#zst-scegli .pan{width:100%;background:#0f1f3d;border-top:2px solid #e8b84a;border-radius:24px 24px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;gap:12px;color:#fff4c2}
+#zst-scegli h4{margin:0;font:800 21px var(--f-body,inherit);color:#ffe27a;text-align:center}
+#zst-scegli .mot{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;border-radius:20px;border:1.5px solid rgba(232,184,74,.8);background:rgba(80,115,195,.3);color:#fff4c2;font:800 21px var(--f-body,inherit);padding:10px 16px;text-align:left;cursor:pointer}
+#zst-scegli .mot small{display:block;font:500 16px var(--f-body,inherit);color:#c9d3ee;margin-top:2px}
+#zst-scegli .qual{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#zst-scegli .qual button{border:1px solid rgba(232,184,74,.7);background:rgba(10,20,50,.6);color:#fff4c2;border-radius:999px;padding:10px 14px;font:700 16px inherit;cursor:pointer}
+#zst-scegli .qual button.on{background:#e8b84a;color:#16295a}
+#zst-scegli .no{min-height:50px;border-radius:16px;border:0;background:rgba(255,255,255,.1);color:#fff4c2;font:700 17px inherit;cursor:pointer}
+</style>
+<div id="zst-scegli" hidden role="dialog" aria-label="Con cosa creo il video"><div class="pan">
+  <h4>Con cosa creo il video?</h4>
+  <button type="button" class="mot" data-m="flow">🎬<span>Flow<small>col tuo abbonamento · copia il testo e apre Flow</small></span></button>
+  <button type="button" class="mot" data-m="veo">🎥<span>Veo<small id="zst-sc-costo">ZA.IA lo crea da sola · credito Google</small></span></button>
+  <div class="qual" id="zst-sc-qual"></div>
+  <button type="button" class="no">Annulla</button>
+</div></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var st=$('zstudio'), box=st&&st.querySelector('.zst-box'), go=$('zst-go'), sc=$('zst-scegli');
+  if(!st||!box||!go||!sc) return;
+  document.body.appendChild(sc);
+  var CENT={'360p':19,'720p':56,'1080p':84,'4k':168};
+  /* riga sotto il testo: ⚙ impostazioni + incolla foto; poi il grande ✦ Crea */
+  var linea=document.createElement('div'); linea.className='zst-linea';
+  var imp=document.createElement('button'); imp.type='button'; imp.id='zst-imp'; linea.appendChild(imp);
+  var inc=$('zp-incolla'); if(inc){ var b2=document.createElement('button'); b2.type='button'; b2.textContent='📋 Incolla foto'; b2.onclick=function(){ inc.click(); }; linea.appendChild(b2); }
+  box.insertBefore(linea,go);
+  var crea=document.createElement('button'); crea.type='button'; crea.id='zst-crea2'; crea.textContent='✦ Crea';
+  box.parentNode.insertBefore(crea,box.nextSibling);
+  function S(){ return (window.zaiaStudioStato&&zaiaStudioStato())||{}; }
+  function testoImp(){ var s=S(), p=[];
+    ['zp-tipo','zp-modo','zp-formato','zp-quantita'].forEach(function(id){ var e=$(id); if(e&&!e.hidden&&e.textContent) p.push(e.textContent.trim()); });
+    imp.textContent='⚙ '+(p.join(' · ')||'Impostazioni')+(st.classList.contains('zst-imp')?'  ▴':'  ▾'); }
+  imp.onclick=function(){ st.classList.toggle('zst-imp'); testoImp(); };
+  ['zp-tipo','zp-modo','zp-formato','zp-quantita','zp-qualita'].forEach(function(id){ var e=$(id); if(e&&'MutationObserver' in window) new MutationObserver(testoImp).observe(e,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']}); });
+  function qual(){ var q=$('zst-sc-qual'), s=S(); q.innerHTML='';
+    ['360p','720p','1080p','4k'].forEach(function(k){ var b=document.createElement('button'); b.type='button'; b.className=s.qualita===k?'on':''; b.textContent=(k==='4k'?'4K':k)+' ~'+(CENT[k]/100).toFixed(2).replace('.',',')+' €';
+      b.onclick=function(){ zaiaStudioSet('qualita',k); qual(); }; q.appendChild(b); });
+    $('zst-sc-costo').textContent='ZA.IA lo crea da sola · credito Google · circa '+(CENT[s.qualita]/100).toFixed(2).replace('.',',')+' € per 8 secondi'; }
+  function chiudi(){ sc.hidden=true; }
+  sc.addEventListener('click',function(e){ if(e.target===sc) chiudi(); });
+  sc.querySelector('.no').onclick=chiudi;
+  Array.prototype.forEach.call(sc.querySelectorAll('.mot'),function(b){ b.onclick=function(){ chiudi(); zaiaStudioSet('motore',b.getAttribute('data-m')); go.onclick(); }; });
+  crea.onclick=function(){ var s=S();
+    if(s.tipo==='video'&&!s.estendi){ if(!$('zst-txt').value.trim()){ alert('Scrivi prima cosa vuoi creare.'); $('zst-txt').focus(); return; } qual(); sc.hidden=false; return; }
+    go.onclick(); };
+  new MutationObserver(function(){ var c=st.getAttribute('data-vista')==='crea'; document.documentElement.classList.toggle('zst-pieno',c); if(c){ st.scrollTop=0; testoImp(); } else { st.classList.remove('zst-imp'); chiudi(); } }).observe(st,{attributes:true,attributeFilter:['data-vista']});
+  testoImp();
 })();
 </script>
 <!-- ===== 14 dicembre: scritta "PLAY" sopra la Z dell'apertura, cosi' tutti capiscono che si tocca ===== -->
