@@ -1390,6 +1390,8 @@ body { color: var(--fg); }
       sp.classList.add('out');
       v.pause();
       setTimeout(function () { sp.hidden = true; sp.style.display = 'none'; }, 700);
+      /* 16 dic sera (Adelice): un play solo. Dopo Zora parte da solo il video di Adelice alla porta, senza toccare ENTRA */
+      if (pressed) { var pe = document.getElementById('portaEntra'); if (pe) { pe.hidden = true; setTimeout(function () { pe.click(); }, 60); } }
     }
     function unmute() {
       if (done) return;
