@@ -4387,9 +4387,10 @@ html.zst-blocca{overflow:hidden}
 .zst-card.aperta img,.zst-card.aperta video{max-height:68dvh;object-fit:contain;border-radius:14px;pointer-events:auto}
 .zst-card.aperta .zst-scena{border-radius:14px;min-height:40dvh}
 .zst-card.aperta .zst-scena p{-webkit-line-clamp:unset;font-size:17px}
-.zst-card.aperta .zst-desc{-webkit-line-clamp:unset;font-size:15px}
+.zst-card.aperta .zst-desc{display:block!important;-webkit-line-clamp:unset;overflow:visible;font-size:17px;line-height:1.45;color:#fff4c2;margin:6px 2px}
 .zst-card.aperta .zst-act{display:flex;flex-wrap:wrap;gap:8px;padding:6px 0}
 .zst-card.aperta .zst-act button,.zst-card.aperta .zst-act a{flex:1 1 45%;min-height:54px;border-radius:16px;font-size:17px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.7);color:#fff4c2;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.zst-card.aperta .zst-act button.creada{flex:1 1 100%!important;min-height:62px;font-size:20px;font-weight:800;background:linear-gradient(160deg,#ffe27a,#e8b84a)!important;color:#16295a!important;border:0!important}
 .zst-card.aperta .zst-act button:first-child,.zst-card.aperta .zst-act button.cont{flex:1 1 45%;min-height:62px;font-size:19px;font-weight:800}
 .zst-chiudi{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;width:50px;height:50px;border-radius:16px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.85);color:#ffe27a;font:700 24px inherit;cursor:pointer;z-index:2}
 #zst-set h4{margin:12px 0 6px;color:#ffe27a;font-size:15px}
@@ -4485,6 +4486,22 @@ html.zst-blocca{overflow:hidden}
   function disegnaFoto(){var box=$('zst-foto'); Array.prototype.slice.call(box.querySelectorAll('.t')).forEach(function(e){e.remove()});
     foto.forEach(function(x,i){var d=document.createElement('div');d.className='t';d.innerHTML='<img alt=""><button type="button" aria-label="Togli">×</button>';d.querySelector('img').src=x.url;d.querySelector('button').onclick=function(){foto.splice(i,1);disegnaFoto()};box.insertBefore(d,box.lastElementChild)});
     box.lastElementChild.style.display=foto.length>=3?'none':''; box.classList.toggle('vuota',!foto.length); }
+  /* 16 dic sera (Adelice): si può incollare una foto nella casella del testo, oppure toccare "📋 Incolla foto" */
+  window.zaiaStudioSvuota=function(){ foto=[]; disegnaFoto(); if(S.tipo==='video'&&S.modo!=='testo'&&S.modo!=='estendi') S.modo='testo'; aggiorna(); };
+  function incollaFile(fs){ fs=fs.filter(function(f){return /^image\//.test(f.type)}).slice(0,3-foto.length); if(!fs.length) return false;
+    Promise.all(fs.map(shrink)).then(function(a){ a.forEach(function(x){ if(x) window.zaiaStudioFoto(x); }); }); return true; }
+  $('zst-txt').addEventListener('paste',function(e){ var cd=e.clipboardData; if(!cd) return; var fs=[];
+    if(cd.files&&cd.files.length) fs=Array.prototype.slice.call(cd.files);
+    else if(cd.items) Array.prototype.forEach.call(cd.items,function(it){ if(it.kind==='file'){ var f=it.getAsFile(); if(f) fs.push(f); } });
+    if(!fs.some(function(f){return /^image\//.test(f.type)})) return;
+    e.preventDefault(); incollaFile(fs);
+    var t=cd.getData('text/plain'); if(t){ var a=e.target, i=a.selectionStart||0, j=a.selectionEnd||0; a.value=a.value.slice(0,i)+t+a.value.slice(j); } });
+  (function(){ var r=document.querySelector('#zstudio .zst-row'); if(!r) return; var b=document.createElement('button'); b.type='button'; b.className='zst-pill'; b.id='zp-incolla'; b.textContent='📋 Incolla foto';
+    b.onclick=function(){ if(!(navigator.clipboard&&navigator.clipboard.read)){ alert('Su questo telefono tieni premuto nella casella del testo e tocca Incolla.'); $('zst-txt').focus(); return; }
+      navigator.clipboard.read().then(function(items){ var pr=[]; items.forEach(function(it){ var ty=(it.types||[]).filter(function(x){return /^image\//.test(x)})[0]; if(ty) pr.push(it.getType(ty).then(function(bl){ return new File([bl],'incollata',{type:ty}); })); });
+        return Promise.all(pr); }).then(function(fs){ if(!fs||!incollaFile(fs)) alert('Negli appunti non c\'è nessuna foto. Prima copia la foto, poi tocca di nuovo qui.'); },
+        function(){ alert('Il telefono non mi lascia leggere gli appunti. Tieni premuto nella casella del testo e tocca Incolla.'); $('zst-txt').focus(); }); };
+    r.insertBefore(b,r.firstChild); })();
   window.zaiaStudioFoto=function(x){ if(foto.length>=3) return false; foto.push(x); disegnaFoto(); if(S.tipo==='video'&&S.modo==='testo'){S.modo=foto.length>1?'ingredienti':'foto';} aggiorna(); return true; };
   window.zaiaStudioSet=function(k,v){ S[k]=v; aggiorna(); };
   window.zaiaStudioStato=function(){ return S; };
@@ -4617,6 +4634,22 @@ html.zst-blocca{overflow:hidden}
   function src(el){ if(el.blob){ var u=URL.createObjectURL(el.blob); urls.push(u); return u; } return el.url||''; }
   function bottone(t,fn,cl){ var b=document.createElement('button'); b.type='button'; b.textContent=t; if(cl) b.className=cl; b.onclick=fn; return b; }
   function copia(t){ try{ if(navigator.clipboard&&window.isSecureContext) return navigator.clipboard.writeText(t); }catch(e){} var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy')}catch(e){} a.remove(); return Promise.resolve(); }
+  function creaDa(el){
+    continua=null; mostraContinua();
+    if(window.zaiaStudioSvuota) window.zaiaStudioSvuota();
+    if(window.zaiaStudioSet&&el.tipo!=='immagine') window.zaiaStudioSet('tipo','video');
+    var testo=el.tipo==='scena'?(el.testo||el.prompt||''):(el.testo||el.prompt||'');
+    if(el.tipo==='immagine'&&/^(IMG|PXL|Screenshot|WhatsApp|image|incollata|\d)[\w\-. ]*$/i.test(testo)) testo='';   /* nome del file, non una scena */
+    $('zst-txt').value=testo; if(el.formato&&window.zaiaStudioSet) window.zaiaStudioSet('formato',el.formato);
+    var dopo=function(){ vai('crea'); setTimeout(function(){ $('zst-txt').focus(); },400); };
+    if(el.tipo==='immagine'&&(el.blob||el.url)){
+      if(window.zaiaStudioSet) window.zaiaStudioSet('tipo','video');
+      var metti_=function(u,ty){ window.zaiaStudioFoto({url:u,tipo:ty||'image/jpeg',base64:u.split(',')[1]}); dopo(); };
+      if(el.blob){ var r=new FileReader(); r.onload=function(){ metti_(r.result,el.blob.type); }; r.readAsDataURL(el.blob); }
+      else aBlob(el.url).then(function(b){ var r=new FileReader(); r.onload=function(){ metti_(r.result,b.type); }; r.readAsDataURL(b); },dopo);
+    } else if(el.tipo==='video'&&el.blob){ ultimoFotogramma(URL.createObjectURL(el.blob)).then(function(f){ if(f) window.zaiaStudioFoto(f); dopo(); }); }
+    else dopo();
+  }
   function schedaEl(el){
     var c=document.createElement('div'); c.className='zst-card'; var s=src(el), voluto=el.formato||'';
     var mis=document.createElement('div'); mis.className='zst-mis';
@@ -4632,6 +4665,8 @@ html.zst-blocca{overflow:hidden}
     }
     if(el.testo&&el.tipo!=='scena'){ var d=document.createElement('p'); d.className='zst-desc'; d.textContent=el.testo; c.appendChild(d); }
     var act=document.createElement('div'); act.className='zst-act';
+    /* 16 dic sera (Adelice): dalla foto con la scena scritta si crea subito, senza passare dalla galleria */
+    act.appendChild(bottone('✦ Crea da questa',function(){ creaDa(el); },'creada'));
     act.appendChild(bottone('✏️ Modifica',function(){ continua=null; mostraContinua(); $('zst-txt').value=el.testo||''; if(el.formato&&window.zaiaStudioSet) window.zaiaStudioSet('formato',el.formato); vai('crea'); setTimeout(function(){ $('zst-txt').focus(); },400); }));
     act.appendChild(bottone('➡️ Estendi',function(){ iniziaContinua(el,s); },'cont'));
     if(el.tipo==='scena'){
