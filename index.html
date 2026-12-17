@@ -3693,7 +3693,7 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
 <script>
 (function(){
   var SOTTOFONDO = 'canzone-forever.mp3'; /* nome del file della canzone di sottofondo nel deposito, es. 'canzone-forever.mp3' (vuoto = spenta) */
-  var VOLUME = 0.06;   /* 15 dic: molto bassa, solo di fondo (anche se si alza il volume del telefono resta molto più bassa di video e canzoni) */
+  var VOLUME = 0.1;   /* 17 dic: un pochettino piu alta (0.06 era troppo bassa). 15 dic: molto bassa, solo di fondo (anche se si alza il volume del telefono resta molto più bassa di video e canzoni) */
   if(!SOTTOFONDO) return;
   /* 15 dic: suona UNA volta sola mentre si legge la home; non si ripete; appena si aprono le Canzoni, la TV o parte un video/canzone si spegne per sempre (fino alla prossima apertura dell'app) */
   var a=new Audio(SOTTOFONDO); a.loop=false; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');

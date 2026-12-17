@@ -1274,5 +1274,26 @@ main h3,.wrap-extra h3,html body #piccole-perle h3,html body #calcolatore h3,htm
   if(!reduce) requestAnimationFrame(frame); else { S.forEach(function(p,i){ dot(p,0); if(i%9===0) flash(p,.8); }); ctx.globalAlpha=1; }
 })();
 </script>
+
+<!-- 17 dic: la solita canzone di fondo della Banda ("Forever You and Me"), bassa, sempre accesa mentre si legge Mangiando con Zora -->
+<script>
+(function(){
+  var SOTTOFONDO='canzone-forever.mp3', VOLUME=0.1;
+  var a=new Audio(SOTTOFONDO); a.loop=true; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
+  var ctx=null, ferma=false;
+  function rubinetto(){ if(ctx){ if(ctx.state==='suspended') ctx.resume(); return; } try{ var C=window.AudioContext||window.webkitAudioContext; if(!C) return; ctx=new C(); var g=ctx.createGain(); g.gain.value=VOLUME; ctx.createMediaElementSource(a).connect(g); g.connect(ctx.destination); a.volume=1; }catch(e){ ctx=null; a.volume=VOLUME; } }
+  function prova(){ if(ferma||document.hidden||!a.paused) return; var p=a.play(); if(p&&p.catch) p.catch(function(){}); }
+  /* i telefoni fanno partire l'audio solo dopo un tocco: prova subito, altrimenti parte al primo tocco o scorrimento */
+  prova();
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ rubinetto(); prova(); },{capture:true,passive:true}); });
+  /* se si fa partire un'altra canzone o un video con l'audio, il sottofondo si mette in pausa e riprende quando finisce */
+  var altri=0;
+  document.addEventListener('play',function(e){ var m=e.target; if(m===a||m.muted) return; altri++; ferma=true; a.pause();
+    var su=function(){ m.removeEventListener('pause',su); m.removeEventListener('ended',su); altri=Math.max(0,altri-1); if(!altri){ ferma=false; prova(); } };
+    m.addEventListener('pause',su); m.addEventListener('ended',su); },true);
+  /* telefono in tasca o schermo spento: si ferma; quando si torna riprende */
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) a.pause(); else prova(); });
+})();
+</script>
 </body>
 </html>
