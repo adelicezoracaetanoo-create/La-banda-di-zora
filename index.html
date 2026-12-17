@@ -5063,4 +5063,44 @@ html body .tabs .tab.zsettings::before{content:"";display:block;width:7px;height
   var st=document.getElementById('zstudio'); if(st&&'MutationObserver' in window) new MutationObserver(function(){ if(st.getAttribute('data-vista')!=='progetto'||st.hidden) chiudi(); }).observe(st,{attributes:true,attributeFilter:['data-vista','hidden']});
 })();
 </script>
+
+<!-- 17 dic (Adelice): foto o video aperti come in Flow: in alto ← e il testo, sotto la foto il testo con "Copia testo", poi Modifica ed Estendi grandi; le altre cose nel ⋮ -->
+<style>
+.zst-card.aperta.zflow{padding-top:calc(env(safe-area-inset-top,0px) + 74px)!important}
+.zst-card.aperta.zflow .zst-mis{display:none!important}
+.zflow-tit{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:72px;right:72px;height:50px;display:flex;align-items:center;color:#fff4c2;font:600 19px var(--f-body,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.zflow-tre{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:50px;height:50px;border-radius:16px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.85);color:#ffe27a;font:700 26px inherit;cursor:pointer;z-index:2}
+.zflow-testo{background:rgba(10,20,50,.6);border:1px solid rgba(232,184,74,.35);border-radius:16px;padding:12px 14px;margin:4px 0}
+.zflow-testo p{margin:0 0 10px;color:#fff4c2;font-size:17px;line-height:1.45;white-space:pre-wrap}
+.zflow-testo p:empty::before{content:"Nessun testo per questa foto.";opacity:.6}
+.zflow-copia{border:1px solid rgba(232,184,74,.6);background:transparent;color:#ffe27a;border-radius:999px;padding:8px 16px;font:700 16px inherit;cursor:pointer}
+.zst-card.aperta.zflow .zst-desc{display:none!important}
+.zst-card.aperta.zflow .zst-act>*{display:none!important}
+.zst-card.aperta.zflow .zst-act>.zflow-main{display:flex!important;flex:1 1 45%!important;min-height:62px!important;font-size:20px!important;font-weight:800!important}
+.zst-card.aperta.zflow.zaltro .zst-act>*{display:flex!important}
+.zst-card.aperta.zflow.zaltro .zst-act>.zflow-main{order:-1}
+</style>
+<script>
+(function(){
+  function nomeFile(t){ return /^(IMG|PXL|Screenshot|WhatsApp|image|incollata|VID|\d|[0-9a-f]{8}-)[\w\-. ]*$/i.test(t||''); }
+  function sistema(c){
+    if(c.classList.contains('zflow')) return; c.classList.add('zflow');
+    var d=c.querySelector('.zst-desc'), testo=d?d.textContent:''; if(nomeFile(testo)) testo='';
+    var sc=c.querySelector('.zst-scena p'); if(!testo&&sc) testo=sc.textContent;
+    var tit=document.createElement('div'); tit.className='zflow-tit'; tit.textContent=testo||(c.querySelector('video')?'Video':'Immagine'); c.appendChild(tit);
+    var tre=document.createElement('button'); tre.type='button'; tre.className='zflow-tre'; tre.textContent='⋮'; tre.setAttribute('aria-label','Altre cose: crea da questa, salva, elimina');
+    tre.onclick=function(){ c.classList.toggle('zaltro'); }; c.appendChild(tre);
+    var box=document.createElement('div'); box.className='zflow-testo'; var p=document.createElement('p'); p.textContent=testo; box.appendChild(p);
+    if(testo){ var cp=document.createElement('button'); cp.type='button'; cp.className='zflow-copia'; cp.textContent='📋 Copia testo';
+      cp.onclick=function(){ var ok=function(){ cp.textContent='✓ Copiato'; setTimeout(function(){ cp.textContent='📋 Copia testo'; },1500); };
+        try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(testo).then(ok); return; } }catch(e){}
+        var a=document.createElement('textarea'); a.value=testo; document.body.appendChild(a); a.select(); try{document.execCommand('copy')}catch(e){} a.remove(); ok(); };
+      box.appendChild(cp); }
+    var act=c.querySelector('.zst-act'); if(act) act.before(box); else c.appendChild(box);
+    if(act) Array.prototype.forEach.call(act.children,function(b){ var t=b.textContent; if(/Modifica/.test(t)){ b.classList.add('zflow-main'); } if(/Estendi/.test(t)){ b.classList.add('zflow-main'); b.textContent='» Estendi'; } });
+  }
+  function pulisci(c){ c.classList.remove('zflow','zaltro'); Array.prototype.forEach.call(c.querySelectorAll('.zflow-tit,.zflow-tre,.zflow-testo'),function(x){ x.remove(); }); }
+  if('MutationObserver' in window) new MutationObserver(function(m){ m.forEach(function(r){ var c=r.target; if(!c.classList||!c.classList.contains('zst-card')) return; if(c.classList.contains('aperta')) sistema(c); else if(c.classList.contains('zflow')) pulisci(c); }); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+})();
+</script>
 </body></html>
