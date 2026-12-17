@@ -1936,6 +1936,9 @@ body { color: var(--fg); }
     ['Gerda', "the guardian of the pack: protects everyone, stays alert, does the patrol round and lets nobody come close; acts a bit like a little bully but is never mean"],
     ['Lucky', "very sweet with everyone and loves cuddles, but always thinks about food; when he sees a ball he goes crazy and never lets go"]
   ];
+  /* 17 dic (Adelice): Adelice sempre uguale alla SUA foto, mai inventata (prima usciva a volte bianca, a volte nera) */
+  var ADELICE = ['Adelice', "Zora's owner, a woman. She must look EXACTLY like the uploaded reference photo of Adelice in every scene: same face, same skin colour, same hair colour and hairstyle, same body. Never change her, never invent another woman. Always elegant, wide skirts below the knee"];
+  FISSI.splice(1, 0, ADELICE);
   var OSPITI = [
     ['Canella', "a guest: a little female dog who drops in now and then, not part of the pack"],
     ['Oliver', "a guest"],
@@ -1985,8 +1988,11 @@ body { color: var(--fg); }
   function build() {
     var txt = $('#vf-text').value.trim();
     if (!txt) { toast('Scrivi prima il testo della scena!'); return null; }
+    /* 17 dic (Adelice): mai "realistico": fa un'altra persona e sdoppia i personaggi. Si toglie da solo. */
+    txt = txt.replace(/\b(foto)?realistic[oaie]?\b|\b(photo)?realistic(ally)?\b|\biper-?realistic[oaie]?\b|\bhyper-?realistic\b|\blive[- ]action\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+    if (/adelice/i.test(txt) && !sel.Adelice) sel.Adelice = ADELICE[1];
     /* testo originale invariato; il resto si aggiunge in coda solo se compilato */
-    var p = "Animated cartoon video. Use the uploaded reference image exactly as it is: copy it 100%, keep the same cartoon drawing style, and change nothing and add nothing. Only animate the action below, with gentle movement, no speaking, no subtitles, no text on screen. Action: " + txt;
+    var p = "Animated cartoon video, family cartoon style, NOT realistic, NOT photorealistic, NOT live action. Use the uploaded reference image exactly as it is: copy it 100%, keep the same cartoon drawing style, and change nothing and add nothing. Only animate the action below, with gentle movement, no speaking, no subtitles, no text on screen. Action: " + txt;
     var names = Object.keys(sel);
     var extra = $('#vf-chars').value.trim();
     if (names.length || extra) {

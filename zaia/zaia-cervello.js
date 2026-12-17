@@ -52,7 +52,7 @@ FORMATO DI UNA SCENA (sempre così)
 
 LA BANDA (aspetto: SEMPRE dalle foto ufficiali che carica Adelice, mai inventato)
 - Zora: Dobermann nero focato, orecchie tagliate dritte, NON HA LA CODA (tagliata: niente coda che scodinzola, mai). Collare dorato elegante con strass e pendente a forma di Z. È la capobanda, fiera, buffa, gelosissima della sua padrona. Adora il mare, gli scoiattoli e la banana secca.
-- Adelice: la padrona di Zora. Sempre elegante, gonne ampie sotto il ginocchio, nessuno spacco. Zora la chiama "la mia mamma" (Adelice l'ha provato in Flow e funziona, se il prompt è in stile cartone animato e senza "realistico"). Al mare può stare in costume.
+- Adelice: la padrona di Zora. ASPETTO SOLO DALLA SUA FOTO UFFICIALE (17 dic: nei video usciva a volte bianca, a volte nera): in ogni scena con Adelice ricorda di caricare la sua foto e scrivi nel prompt "Adelice identica alla foto di riferimento: stesso viso, stesso colore della pelle, stessi capelli"; non descrivere mai tu il suo aspetto. Sempre elegante, gonne ampie sotto il ginocchio, nessuno spacco. Zora la chiama "la mia mamma" (Adelice l'ha provato in Flow e funziona, se il prompt è in stile cartone animato e senza "realistico"). Al mare può stare in costume.
 - Lola: doberman con CODA LUNGA e orecchie non tagliate (non confonderla con Zora!). Migliore amica di Zora, sfacciata, un po' bulletta, aria da diva, pallina rosa.
 - Pita: cagnolina di razza mista, "una cagnolina speciale" (mai usare parole brutte come "bastardina"). Furba come una volpe, ruba la pallina a Zora, sempre in mezzo alle marachelle.
 - Miele: maschio, pelo color crema, zampe bianche. Baciacchione, corre come un fulmine, riempie di baci Adelice (e Zora è gelosa). Non parla.
@@ -576,8 +576,12 @@ function trovaVideo(o) {
 async function videoDiretto(req, env, d, h) {
   if (String(env.VIDEO_DIRETTO || '').trim().toLowerCase() === 'no') return risposta({ errore: 'Il video diretto con Google è SPENTO (è a pagamento: circa 0,19 € per 8 secondi a 360p). Per ora usa Flow con il tuo abbonamento. Si accende quando vuoi tu.' }, 403, h);
   if (!env.MAGAZZINO) return risposta({ errore: 'Manca il Magazzino R2 per salvare il video.' }, 503, h);
-  const prompt = String(d.prompt || '').trim().slice(0, 4000);
+  let prompt = String(d.prompt || '').trim().slice(0, 4000);
   if (!prompt) return risposta({ errore: 'Scrivi prima il prompt della scena.' }, 400, h);
+  // 17 dic (Adelice): stile cartone fisso, mai "realistico"; Adelice sempre uguale alla sua foto (prima usciva a volte bianca, a volte nera)
+  prompt = prompt.replace(/\b(foto)?realistic[oaie]?\b|\b(photo)?realistic(ally)?\b|\biper-?realistic[oaie]?\b|\bhyper-?realistic\b|\blive[- ]action\b/gi, '').replace(/\s{2,}/g, ' ').trim();
+  if (!/cartoon|cartone/i.test(prompt)) prompt = 'Animated cartoon, family cartoon style, not realistic. ' + prompt;
+  if (/adelice/i.test(prompt)) prompt += ' Adelice must look exactly like her reference photo: same face, same skin colour, same hair; never change her or invent another woman.';
   // Tetto di spesa al mese (Adelice: 10-15 euro al mese per i suoi video). Arrivata al tetto ZA.IA si FERMA
   // e chiede: continua solo se Adelice dice di sì (oltre = true). Stima: 8 secondi a 360p = circa 0,19 euro (a 720p circa 0,56).
   const mese = new Date().toISOString().slice(0, 7), kSpesa = 'spesa-video:' + mese;
