@@ -674,10 +674,13 @@ async function preparaUso(env) {
   if (tabelleUso) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS uso (giorno TEXT, dev TEXT, sec INTEGER, PRIMARY KEY (giorno, dev))').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS uso_sponsor (giorno TEXT, nome TEXT, viste INTEGER, tocchi INTEGER, PRIMARY KEY (giorno, nome))').run();
+  /* 17 dic: da dove, in che lingua, con che telefono, chi è nuovo, cosa si usa (sempre anonimo, niente indirizzo IP salvato) */
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS uso_info (giorno TEXT, dev TEXT, paese TEXT, lingua TEXT, disp TEXT, sistema TEXT, nuovo INTEGER, PRIMARY KEY (giorno, dev))').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS uso_parti (giorno TEXT, parte TEXT, volte INTEGER, PRIMARY KEY (giorno, parte))').run();
   tabelleUso = true;
 }
 function giornoRoma(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(d || new Date()); }
-async function contaUso(env, d, h) {
+async function contaUso(env, d, h, req) {
   if (!env.DB) return risposta({ ok: false }, 200, h);
   const dev = String(d.dev || '');
   if (!/^[a-z0-9]{8,40}$/.test(dev)) return risposta({ ok: false }, 200, h);
@@ -692,6 +695,14 @@ async function contaUso(env, d, h) {
       const nome = String(n).slice(0, 60), v = Math.max(0, Math.min(50, parseInt(sp[n].v, 10) || 0)), t = Math.max(0, Math.min(20, parseInt(sp[n].t, 10) || 0));
       if (nome && (v || t)) ops.push(env.DB.prepare('INSERT INTO uso_sponsor (giorno, nome, viste, tocchi) VALUES (?, ?, ?, ?) ON CONFLICT (giorno, nome) DO UPDATE SET viste = viste + excluded.viste, tocchi = tocchi + excluded.tocchi').bind(g, nome, v, t));
     });
+    const paese = String((req && req.cf && req.cf.country) || '??').slice(0, 2).toUpperCase();
+    const lingua = /^[a-z]{2}$/.test(String(d.lingua || '')) ? d.lingua : '??';
+    const disp = ['telefono', 'tablet', 'tv', 'computer'].indexOf(d.disp) >= 0 ? d.disp : '??';
+    const sistema = ['Android', 'iPhone', 'Altro'].indexOf(d.sistema) >= 0 ? d.sistema : 'Altro';
+    ops.push(env.DB.prepare('INSERT INTO uso_info (giorno, dev, paese, lingua, disp, sistema, nuovo) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (giorno, dev) DO UPDATE SET paese = excluded.paese, lingua = excluded.lingua, disp = excluded.disp, sistema = excluded.sistema, nuovo = MAX(nuovo, excluded.nuovo)').bind(g, dev, paese, lingua, disp, sistema, d.nuovo ? 1 : 0));
+    const PARTI = ['cartoni', 'canzoni', 'gioco', 'mangiando', 'casetta', 'regole'];
+    const pa = d.parti && typeof d.parti === 'object' ? d.parti : {};
+    PARTI.forEach(function (k) { const n = Math.max(0, Math.min(50, parseInt(pa[k], 10) || 0)); if (n) ops.push(env.DB.prepare('INSERT INTO uso_parti (giorno, parte, volte) VALUES (?, ?, ?) ON CONFLICT (giorno, parte) DO UPDATE SET volte = volte + excluded.volte').bind(g, k, n)); });
     if (ops.length) await env.DB.batch(ops);
   } catch (e) { return risposta({ ok: false }, 200, h); }
   return risposta({ ok: true }, 200, h);
@@ -708,9 +719,16 @@ async function numeriUso(env, h) {
     return { persone: p, ore: Math.round(s / 36) / 100, minutiMedi: p ? Math.round(s / p / 6) / 10 : 0 };
   }
   const sp = await env.DB.prepare('SELECT nome, SUM(viste) AS viste, SUM(tocchi) AS tocchi FROM uso_sponsor WHERE giorno LIKE ? GROUP BY nome ORDER BY viste DESC').bind(mese + '%').all();
+  const d7 = giornoRoma(new Date(Date.now() - 6 * 86400000));
+  async function gruppo(col) { const r = await env.DB.prepare('SELECT ' + col + ' AS k, COUNT(DISTINCT dev) AS n FROM uso_info WHERE giorno LIKE ? GROUP BY ' + col + ' ORDER BY n DESC LIMIT 20').bind(mese + '%').all(); return r.results || []; }
+  async function nuovi(cond, par) { const r = await env.DB.prepare('SELECT COUNT(DISTINCT dev) AS n FROM uso_info WHERE nuovo = 1 AND ' + cond).bind(par).first(); return r ? r.n : 0; }
+  const parti = await env.DB.prepare('SELECT parte AS k, SUM(volte) AS n FROM uso_parti WHERE giorno LIKE ? GROUP BY parte ORDER BY n DESC').bind(mese + '%').all();
+  const extra = { settimana: await periodo('giorno >= ?', d7), nuoviOggi: await nuovi('giorno = ?', oggi), nuoviSettimana: await nuovi('giorno >= ?', d7), nuoviMese: await nuovi('giorno LIKE ?', mese + '%'),
+    paesi: await gruppo('paese'), lingue: await gruppo('lingua'), sistemi: await gruppo('sistema'), dispositivi: await gruppo('disp'), parti: parti.results || [] };
   const giorni = await env.DB.prepare('SELECT giorno, COUNT(*) AS persone, SUM(sec) AS sec FROM uso WHERE giorno LIKE ? GROUP BY giorno ORDER BY giorno').bind(mese + '%').all();
   return risposta({
     oggi: await periodo('giorno = ?', oggi), mese: await periodo('giorno LIKE ?', mese + '%'), meseScorso: await periodo('giorno LIKE ?', meseScorso + '%'),
+    ...extra,
     nomeMese: mese, nomeMeseScorso: meseScorso, sponsor: sp.results || [],
     giorni: (giorni.results || []).map(x => ({ giorno: x.giorno, persone: x.persone, ore: Math.round(x.sec / 36) / 100 }))
   }, 200, h);
@@ -768,13 +786,13 @@ export default {
     // Non creano mai cartoni: i cartoni li crea solo Adelice, per le 4 storie che sceglie ogni mese.
     if (!adelice) {
       if (dati.azione === 'storia') return mandaStoria(req, env, dati, h);
-      if (dati.azione === 'conta') return contaUso(env, dati, h);
+      if (dati.azione === 'conta') return contaUso(env, dati, h, req);
       return risposta({ errore: 'Codice sbagliato: il cervello di ZA.IA risponde solo ad Adelice.' }, 401, h);
     }
     // 13 dic 2026: quali intelligenze sono accese (per la casella "Chi lavora per ZA.IA")
     if (dati.azione === 'motori') return risposta({ google: !!env.GEMINI_KEY, vertex: vertexAcceso(env), claude: !!env.ANTHROPIC_KEY, riserva: !!env.AI, video: String(env.VIDEO_DIRETTO || '').trim().toLowerCase() !== 'no' && !!env.MAGAZZINO, videoPerche: !env.MAGAZZINO ? 'manca il Magazzino R2' : (String(env.VIDEO_DIRETTO || '').trim().toLowerCase() === 'no' ? 'VIDEO_DIRETTO = no' : ''),
       spesaVideo: parseInt(await env.CASETTA.get('spesa-video:' + new Date().toISOString().slice(0, 7)) || '0', 10) / 100, tettoVideo: parseFloat(env.VIDEO_TETTO_EURO || '10') }, 200, h);
-    if (dati.azione === 'conta') return contaUso(env, dati, h);
+    if (dati.azione === 'conta') return contaUso(env, dati, h, req);
     if (dati.azione === 'numeri') return numeriUso(env, h);
     if (dati.azione === 'video') return videoDiretto(req, env, dati, h);
     if (dati.azione === 'immagine') return immagineStudio(req, env, dati, h);
