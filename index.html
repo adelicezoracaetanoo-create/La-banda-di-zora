@@ -4536,12 +4536,12 @@ html.zst-blocca{overflow:hidden}
     if(!acceso&&window.zaiaVideoAcceso) acceso=true;
     /* 16 dic 2026: se ZA.IA non ha ancora risposto, lo richiedo adesso al cervello prima di dire che Veo e' spento */
     if(!acceso){ $('zst-go').disabled=true; chiama({azione:'motori'}).then(function(j){ $('zst-go').disabled=false; if(j&&!j.errore&&j.video){ acceso=true; aggiorna(); $('zst-go').onclick(); } else alert(j&&j.errore?j.errore:'Veo diretto è spento (a pagamento). Per ora usa Flow: tocca "Con cosa" e scegli Flow.'); }); return; }
-    var stima=((S.estendi?Math.round(CENT[S.qualita]*10/8):CENT[S.qualita])/100).toFixed(2).replace('.',',');
+    var stima=((S.estendi?Math.round(CENT[S.qualita]*10/8):Math.round(CENT[S.qualita]*(+S.durata||8)/8))/100).toFixed(2).replace('.',',');
     if(!confirm('Creare '+(n>1?n+' video':'il video')+' con Veo in '+S.qualita+'? Costa circa '+(n>1?(parseFloat(stima.replace(',','.'))*n).toFixed(2).replace('.',',')+' € in tutto':stima+' €')+'.')) return;
     if(window.zaiaProgetti) zaiaProgetti.fineContinua();
     for(var k=0;k<n;k++)(function(){
     var c3=card(); $('zst-go').disabled=true;
-    conLimite({azione:'video',prompt:(cont?cont+' ':'')+t,qualita:S.qualita,formato:S.formato,modo:S.estendi?'estendi':S.modo,estendiId:S.estendi,immagini:foto.map(function(x){return {tipo:x.tipo,base64:x.base64}})},c3,function(j){mostraVideo(c3,j); S.estendi=null; aggiorna();});
+    conLimite({azione:'video',prompt:(cont?cont+' ':'')+t,qualita:S.qualita,formato:S.formato,durata:+S.durata||8,modo:S.estendi?'estendi':S.modo,estendiId:S.estendi,immagini:foto.map(function(x){return {tipo:x.tipo,base64:x.base64}})},c3,function(j){mostraVideo(c3,j); S.estendi=null; aggiorna();});
     })();
   };
   function chiediMotori(){ chiama({azione:'motori'}).then(function(j){ if(j&&!j.errore){ acceso=!!j.video; aggiorna(); } }); }
@@ -5071,8 +5071,6 @@ html body .tabs .tab.zsettings::before{content:"";display:block;width:7px;height
 .zflow-tit{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:72px;right:72px;height:50px;display:flex;align-items:center;color:#fff4c2;font:600 19px var(--f-body,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
 .zflow-tre{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:50px;height:50px;border-radius:16px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.85);color:#ffe27a;font:700 26px inherit;cursor:pointer;z-index:2}
 .zflow-testo{background:rgba(10,20,50,.6);border:1px solid rgba(232,184,74,.35);border-radius:16px;padding:12px 14px;margin:4px 0}
-.zflow-testo p{margin:0 0 10px;color:#fff4c2;font-size:17px;line-height:1.45;white-space:pre-wrap}
-.zflow-testo p:empty::before{content:"Nessun testo per questa foto.";opacity:.6}
 .zflow-copia{border:1px solid rgba(232,184,74,.6);background:transparent;color:#ffe27a;border-radius:999px;padding:8px 16px;font:700 16px inherit;cursor:pointer}
 .zst-card.aperta.zflow .zst-desc{display:none!important}
 .zst-card.aperta.zflow .zst-act>*{display:none!important}
@@ -5090,17 +5088,84 @@ html body .tabs .tab.zsettings::before{content:"";display:block;width:7px;height
     var tit=document.createElement('div'); tit.className='zflow-tit'; tit.textContent=testo||(c.querySelector('video')?'Video':'Immagine'); c.appendChild(tit);
     var tre=document.createElement('button'); tre.type='button'; tre.className='zflow-tre'; tre.textContent='⋮'; tre.setAttribute('aria-label','Altre cose: crea da questa, salva, elimina');
     tre.onclick=function(){ c.classList.toggle('zaltro'); }; c.appendChild(tre);
-    var box=document.createElement('div'); box.className='zflow-testo'; var p=document.createElement('p'); p.textContent=testo; box.appendChild(p);
-    if(testo){ var cp=document.createElement('button'); cp.type='button'; cp.className='zflow-copia'; cp.textContent='📋 Copia testo';
-      cp.onclick=function(){ var ok=function(){ cp.textContent='✓ Copiato'; setTimeout(function(){ cp.textContent='📋 Copia testo'; },1500); };
-        try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(testo).then(ok); return; } }catch(e){}
-        var a=document.createElement('textarea'); a.value=testo; document.body.appendChild(a); a.select(); try{document.execCommand('copy')}catch(e){} a.remove(); ok(); };
-      box.appendChild(cp); }
+    var box=document.createElement('div'); box.className='zflow-testo'; var p=document.createElement('textarea'); p.value=testo; p.placeholder='Scrivi o incolla qui cosa succede nella scena…'; box.appendChild(p);
+    var righe=document.createElement('div'); righe.className='zflow-righe'; box.appendChild(righe);
+    var cp=document.createElement('button'); cp.type='button'; cp.className='zflow-copia'; cp.textContent='📋 Copia testo';
+      cp.onclick=function(){ var t=p.value; var ok=function(){ cp.textContent='✓ Copiato'; setTimeout(function(){ cp.textContent='📋 Copia testo'; },1500); };
+        try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(t).then(ok); return; } }catch(e){}
+        var a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy')}catch(e){} a.remove(); ok(); };
+    var inc=document.createElement('button'); inc.type='button'; inc.className='zflow-copia'; inc.textContent='📥 Incolla testo';
+      inc.onclick=function(){ try{ if(navigator.clipboard&&navigator.clipboard.readText){ navigator.clipboard.readText().then(function(t){ if(t){ p.value=t; } },function(){ p.focus(); alert('Tieni premuto nel riquadro e scegli Incolla.'); }); return; } }catch(e){} p.focus(); alert('Tieni premuto nel riquadro e scegli Incolla.'); };
+    righe.appendChild(inc); righe.appendChild(cp);
+    var img=c.querySelector('img'), vid=c.querySelector('video');
+    if(img||vid){ var gen=document.createElement('button'); gen.type='button'; gen.className='zflow-gen'; gen.textContent='🎬 Genera video'; box.appendChild(gen);
+      gen.onclick=function(){ var t=p.value.trim(); if(!t){ p.focus(); alert('Scrivi o incolla prima il testo della scena.'); return; }
+        var fotoDa=function(){ if(img) return fetch(img.src).then(function(r){ return r.blob(); }).then(function(b){ return new Promise(function(ok){ var r=new FileReader(); r.onload=function(){ ok({url:r.result,tipo:b.type||'image/jpeg',base64:r.result.split(',')[1]}); }; r.readAsDataURL(b); }); });
+          return new Promise(function(ok){ try{ var cv=document.createElement('canvas'); cv.width=vid.videoWidth; cv.height=vid.videoHeight; cv.getContext('2d').drawImage(vid,0,0); var u=cv.toDataURL('image/jpeg',.92); ok({url:u,tipo:'image/jpeg',base64:u.split(',')[1]}); }catch(e){ ok(null); } }); };
+        if(window.zaiaGeneraVideo) window.zaiaGeneraVideo({testo:t,foto:fotoDa}); }; }
     var act=c.querySelector('.zst-act'); if(act) act.before(box); else c.appendChild(box);
     if(act) Array.prototype.forEach.call(act.children,function(b){ var t=b.textContent; if(/Modifica/.test(t)){ b.classList.add('zflow-main'); } if(/Estendi/.test(t)){ b.classList.add('zflow-main'); b.textContent='» Estendi'; } });
   }
   function pulisci(c){ c.classList.remove('zflow','zaltro'); Array.prototype.forEach.call(c.querySelectorAll('.zflow-tit,.zflow-tre,.zflow-testo'),function(x){ x.remove(); }); }
   if('MutationObserver' in window) new MutationObserver(function(m){ m.forEach(function(r){ var c=r.target; if(!c.classList||!c.classList.contains('zst-card')) return; if(c.classList.contains('aperta')) sistema(c); else if(c.classList.contains('zflow')) pulisci(c); }); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+})();
+</script>
+
+<!-- 17 dic (Adelice): nella foto aperta: testo da scrivere o incollare, poi "Genera video" con tutto in ordine: con chi (Veo o Flow), durata, formato, qualità -->
+<style>
+.zflow-testo textarea{width:100%;min-height:96px;box-sizing:border-box;resize:vertical;border:1px solid rgba(232,184,74,.45);border-radius:12px;background:rgba(5,12,32,.7);color:#fff4c2;font:17px/1.45 var(--f-body,inherit);padding:10px 12px;margin:0 0 10px}
+.zflow-righe{display:flex;gap:8px;flex-wrap:wrap}
+.zflow-gen{width:100%;min-height:62px;margin-top:6px;border:0;border-radius:16px;background:linear-gradient(160deg,#ffe27a,#e8b84a);color:#16295a;font:800 20px var(--f-body,inherit);cursor:pointer}
+#zgen{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+#zgen[hidden]{display:none}
+#zgen .box{width:100%;max-height:92dvh;overflow:auto;background:#0a142e;border-top:1px solid rgba(232,184,74,.6);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#zgen h3{margin:0 0 4px;color:#ffe27a;font-size:22px}
+#zgen h4{margin:16px 0 8px;color:#ffe27a;font-size:17px}
+#zgen .op{display:flex;flex-wrap:wrap;gap:8px}
+#zgen .op button{flex:1 1 30%;min-height:54px;border:1px solid rgba(232,184,74,.6);background:rgba(10,20,50,.7);color:#fff4c2;border-radius:14px;font:700 17px inherit;cursor:pointer;padding:8px}
+#zgen .op button small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
+#zgen .op button.on{background:#e8b84a;color:#16295a;border-color:#e8b84a}
+#zgen .op button:disabled{opacity:.35}
+#zgen .costo{margin:14px 0 0;color:#fff4c2;font-size:15px;min-height:1.2em}
+#zgen .vai{width:100%;min-height:62px;margin-top:12px;border:0;border-radius:16px;background:linear-gradient(160deg,#ffe27a,#e8b84a);color:#16295a;font:800 20px inherit;cursor:pointer}
+#zgen .no{width:100%;min-height:50px;margin-top:8px;border:1px solid rgba(232,184,74,.5);border-radius:16px;background:transparent;color:#fff4c2;font:600 17px inherit;cursor:pointer}
+</style>
+<div id="zgen" hidden role="dialog" aria-label="Genera video"><div class="box">
+  <h3>🎬 Genera video</h3>
+  <h4>1. Con chi</h4><div class="op" data-k="motore"><button type="button" data-v="veo">🎥 Veo<small>lo crea ZA.IA · col credito Google</small></button><button type="button" data-v="flow">🎬 Flow<small>copia il testo e apre Flow</small></button></div>
+  <h4>2. Durata</h4><div class="op" data-k="durata"><button type="button" data-v="4">4 secondi</button><button type="button" data-v="6">6 secondi</button><button type="button" data-v="8">8 secondi</button></div>
+  <h4>3. Formato</h4><div class="op" data-k="formato"><button type="button" data-v="16:9">📺 Orizzontale 16:9<small>TV e tablet</small></button><button type="button" data-v="9:16">📱 Verticale 9:16<small>telefono</small></button></div>
+  <h4 data-solo="veo">4. Qualità</h4><div class="op" data-k="qualita" data-solo="veo"><button type="button" data-v="720p">720p</button><button type="button" data-v="1080p">1080p</button><button type="button" data-v="4k">4K</button></div>
+  <p class="costo" id="zgen-costo"></p>
+  <button type="button" class="vai" id="zgen-vai">✦ Genera</button>
+  <button type="button" class="no" id="zgen-no">Annulla</button>
+</div></div>
+<script>
+(function(){
+  var pan=document.getElementById('zgen'); if(!pan||!window.zaiaStudioSet) return;
+  var sc={motore:'veo',durata:'8',formato:'16:9',qualita:'720p'}, dati=null;
+  try{ var v=JSON.parse(localStorage.getItem('zgenScelte')||'null'); if(v) for(var k in v) sc[k]=v[k]; }catch(e){}
+  var EURO={'720p':1.10,'1080p':1.10,'4k':3.00};
+  function disegna(){
+    if(sc.motore==='flow') sc.durata='8';
+    Array.prototype.forEach.call(pan.querySelectorAll('.op'),function(o){ var k=o.getAttribute('data-k'); Array.prototype.forEach.call(o.children,function(b){ b.classList.toggle('on',b.getAttribute('data-v')===sc[k]); b.disabled=(k==='durata'&&sc.motore==='flow'&&b.getAttribute('data-v')!=='8'); }); });
+    Array.prototype.forEach.call(pan.querySelectorAll('[data-solo="veo"]'),function(x){ x.style.display=sc.motore==='veo'?'':'none'; });
+    document.getElementById('zgen-costo').textContent=sc.motore==='veo'?('Costa circa '+(EURO[sc.qualita]*(+sc.durata)/8).toFixed(2).replace('.',',')+' € dal credito Google · '+sc.durata+' secondi'):'Flow: gratis col tuo abbonamento · 8 secondi · il testo viene copiato, in Flow carichi la foto e incolli';
+  }
+  Array.prototype.forEach.call(pan.querySelectorAll('.op button'),function(b){ b.onclick=function(){ sc[b.parentNode.getAttribute('data-k')]=b.getAttribute('data-v'); try{localStorage.setItem('zgenScelte',JSON.stringify(sc))}catch(e){} disegna(); }; });
+  document.getElementById('zgen-no').onclick=function(){ pan.hidden=true; };
+  pan.addEventListener('click',function(e){ if(e.target===pan) pan.hidden=true; });
+  document.getElementById('zgen-vai').onclick=function(){
+    if(!dati) return; pan.hidden=true;
+    var S=window.zaiaStudioStato();
+    if(window.zaiaProgetti) zaiaProgetti.fineContinua();
+    if(window.zaiaStudioSvuota) zaiaStudioSvuota();
+    zaiaStudioSet('estendi',null); zaiaStudioSet('tipo','video'); zaiaStudioSet('motore',sc.motore); zaiaStudioSet('formato',sc.formato); zaiaStudioSet('durata',sc.durata); zaiaStudioSet('quantita','1');
+    if(sc.motore==='veo') zaiaStudioSet('qualita',sc.qualita);
+    var parti=function(){ if(dati.foto) zaiaStudioSet('modo','foto'); else zaiaStudioSet('modo','testo'); document.getElementById('zst-txt').value=dati.testo; document.getElementById('zst-go').onclick(); };
+    if(dati.foto) dati.foto().then(function(f){ if(f&&window.zaiaStudioFoto) zaiaStudioFoto(f); parti(); },parti); else parti();
+  };
+  window.zaiaGeneraVideo=function(d){ dati=d; disegna(); pan.hidden=false; };
 })();
 </script>
 </body></html>

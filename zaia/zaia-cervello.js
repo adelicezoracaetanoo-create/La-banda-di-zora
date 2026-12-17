@@ -267,7 +267,9 @@ async function videoVertex(env, opz) {
   if (opz.modo === 'foto' && opz.foto[0]) istanza.image = { bytesBase64Encoded: opz.foto[0].base64, mimeType: opz.foto[0].tipo || 'image/jpeg' };
   if (opz.modo === 'ingredienti' && opz.foto.length) istanza.referenceImages = opz.foto.map(x => ({ image: { bytesBase64Encoded: x.base64, mimeType: x.tipo || 'image/jpeg' }, referenceType: 'asset' }));
   if (opz.modo === 'estendi' && opz.video) istanza.video = { bytesBase64Encoded: opz.video, mimeType: 'video/mp4' };
-  const parametri = { aspectRatio: opz.formato, sampleCount: 1, durationSeconds: 8, generateAudio: true, resolution: opz.risoluzione };
+  // 17 dic: la durata la sceglie Adelice (4, 6 o 8 secondi); con le foto ingredienti e con Estendi Veo vuole 8
+  const durata = (opz.modo === 'ingredienti' || opz.modo === 'estendi') ? 8 : ([4, 6, 8].includes(+opz.durata) ? +opz.durata : 8);
+  const parametri = { aspectRatio: opz.formato, sampleCount: 1, durationSeconds: durata, generateAudio: true, resolution: opz.risoluzione };
   const avvio = await fetch(base + ':predictLongRunning', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify({ instances: [istanza], parameters: parametri }) });
   const ja = await avvio.json().catch(() => ({}));
   if (!avvio.ok || !ja.name) return { errore: erroreChiaro(ja, avvio.status) };
@@ -588,7 +590,8 @@ async function videoDiretto(req, env, d, h) {
   const modoV = ['testo', 'foto', 'ingredienti', 'estendi'].includes(d.modo) ? d.modo : ((d.immagine || (d.immagini && d.immagini.length)) ? 'foto' : 'testo');
   // 16 dic: con Vertex (Veo 3.1 Fast, 8 secondi con audio, circa 0,15 dollari al secondo) il costo stimato è più alto e lo paga il credito di Google Cloud
   const COSTI_VERTEX = { '360p': 110, '720p': 110, '1080p': 110, '4k': 300 };
-  const costo = vertexAcceso(env) ? COSTI_VERTEX[qualita] : (modoV === 'estendi' ? Math.round(COSTI[qualita] * 10 / 8) : COSTI[qualita]);
+  const secondi = (modoV === 'ingredienti' || modoV === 'estendi') ? 8 : ([4, 6, 8].includes(+d.durata) ? +d.durata : 8);
+  const costo = vertexAcceso(env) ? Math.round(COSTI_VERTEX[qualita] * secondi / 8) : (modoV === 'estendi' ? Math.round(COSTI[qualita] * 10 / 8) : COSTI[qualita]);
   if (spesa + costo > tetto && !d.oltre) return risposta({ limite: true, spesa: spesa / 100, tetto: tetto / 100, errore: `Stop: questo mese hai già speso circa ${(spesa / 100).toFixed(2)} € con Veo e il tetto è ${(tetto / 100).toFixed(2)} €. Questo video costa circa ${(costo / 100).toFixed(2)} €. Decidi tu se continuare.` }, 402, h);
   const input = [{ type: 'text', text: prompt }];
   const foto = (Array.isArray(d.immagini) ? d.immagini : (d.immagine ? [d.immagine] : [])).filter(x => x && x.base64).slice(0, 3);
@@ -604,7 +607,7 @@ async function videoDiretto(req, env, d, h) {
   let v;
   if (vertexAcceso(env)) {
     // Vertex (credito Google Cloud): Veo fa 720p, 1080p o 4K; 360p diventa 720p
-    v = await videoVertex(env, { prompt, modo: modoV, foto, formato: (d.formato === '9:16' || d.verticale) ? '9:16' : '16:9', risoluzione: qualita === '360p' ? '720p' : qualita, video: modoV === 'estendi' ? (input.find(x => x.type === 'video') || {}).data : null });
+    v = await videoVertex(env, { prompt, modo: modoV, foto, durata: d.durata, formato: (d.formato === '9:16' || d.verticale) ? '9:16' : '16:9', risoluzione: qualita === '360p' ? '720p' : qualita, video: modoV === 'estendi' ? (input.find(x => x.type === 'video') || {}).data : null });
     if (v.errore) return risposta({ errore: v.errore }, 502, h);
   } else {
   const g = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
