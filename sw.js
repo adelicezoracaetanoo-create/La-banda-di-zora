@@ -1,6 +1,6 @@
 // La Banda di Zora - service worker semplice.
 // Salva solo il guscio dell'app (pagina, manifest, icone). Video, foto e canzoni restano in rete.
-const CACHE = 'banda-di-zora-v51';
+const CACHE = 'banda-di-zora-v52';
 // Cartella in cui vive il sito (es. /La-banda-di-zora/): i percorsi partono da qui, non dalla radice.
 const BASE = new URL('./', self.location).pathname;
 const HOME = BASE + 'index.html';

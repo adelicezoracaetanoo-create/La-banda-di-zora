@@ -3696,6 +3696,8 @@ try{ var zc=JSON.parse(localStorage.getItem('zaiaBrain')||'null'); if(zc&&zc.url
   var VOLUME = 0.1;   /* 17 dic: un pochettino piu alta (0.06 era troppo bassa). 15 dic: molto bassa, solo di fondo (anche se si alza il volume del telefono resta molto più bassa di video e canzoni) */
   if(!SOTTOFONDO) return;
   /* 15 dic: suona UNA volta sola mentre si legge la home; non si ripete; appena si aprono le Canzoni, la TV o parte un video/canzone si spegne per sempre (fino alla prossima apertura dell'app) */
+  /* 17 dic: si alterna con la canzone in portoghese "Para Sempre Comigo": una apertura Forever, la volta dopo quella in portoghese */
+  try{ var nAp=+(localStorage.getItem('zSottofondoN')||0); if(nAp%2===1) SOTTOFONDO='canzone-para-sempre-comigo.mp3'; localStorage.setItem('zSottofondoN',String(nAp+1)); }catch(e){}
   var a=new Audio(SOTTOFONDO); a.loop=false; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
   var partita=false, finita=false, sbloccata=false;
   /* volume bloccato basso anche sui telefoni che ignorano a.volume (iPhone): passa da un "rubinetto" Web Audio */

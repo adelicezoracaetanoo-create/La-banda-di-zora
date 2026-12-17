@@ -1275,11 +1275,14 @@ main h3,.wrap-extra h3,html body #piccole-perle h3,html body #calcolatore h3,htm
 })();
 </script>
 
-<!-- 17 dic: la solita canzone di fondo della Banda ("Forever You and Me"), bassa, sempre accesa mentre si legge Mangiando con Zora -->
+<!-- 17 dic: la solita canzone di fondo della Banda ("Forever You and Me" alternata a "Para Sempre Comigo"), bassa, sempre accesa mentre si legge Mangiando con Zora -->
 <script>
 (function(){
   var SOTTOFONDO='canzone-forever.mp3', VOLUME=0.1;
-  var a=new Audio(SOTTOFONDO); a.loop=true; a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
+  /* 17 dic: si alternano Forever You and Me e la canzone in portoghese Para Sempre Comigo */
+  var LISTA=['canzone-forever.mp3','canzone-para-sempre-comigo.mp3'], k=0;
+  var a=new Audio(SOTTOFONDO); a.loop=false;
+  a.addEventListener('ended',function(){ k=(k+1)%LISTA.length; a.src=LISTA[k]; a.load(); if(!ferma&&!document.hidden){ var p=a.play(); if(p&&p.catch) p.catch(function(){}); } }); a.volume=VOLUME; a.preload='auto'; a.setAttribute('data-sottofondo','1');
   var ctx=null, ferma=false;
   function rubinetto(){ if(ctx){ if(ctx.state==='suspended') ctx.resume(); return; } try{ var C=window.AudioContext||window.webkitAudioContext; if(!C) return; ctx=new C(); var g=ctx.createGain(); g.gain.value=VOLUME; ctx.createMediaElementSource(a).connect(g); g.connect(ctx.destination); a.volume=1; }catch(e){ ctx=null; a.volume=VOLUME; } }
   function prova(){ if(ferma||document.hidden||!a.paused) return; var p=a.play(); if(p&&p.catch) p.catch(function(){}); }
