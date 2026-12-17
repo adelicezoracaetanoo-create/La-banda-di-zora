@@ -5022,4 +5022,45 @@ html body .tabs .tab.zsettings{background:transparent!important;-webkit-backdrop
 html body .tabs .tab.zsettings svg,html body .tabs .tab.zsettings span{display:none!important}
 html body .tabs .tab.zsettings::before{content:"";display:block;width:7px;height:7px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6cf,#e8b84a 60%,#b8862a);box-shadow:0 0 6px rgba(255,217,102,.7)}
 </style>
+
+<!-- 17 dic (Adelice: "voglio esattamente cosi", come Flow): dentro il progetto 4 per riga con la forma vera, ▶ sui video, tasto ⬆ con la finestrina Acquisisci / Immagini -->
+<style>
+#zstudio[data-vista] .zst-gal{display:block!important;columns:4;column-gap:4px}
+#zstudio[data-vista] .zst-gal>*{break-inside:avoid;margin:0 0 4px!important;display:block;width:100%}
+#zstudio[data-vista] .zst-gal .zst-card{border-radius:12px!important;padding:0!important;overflow:hidden;position:relative}
+#zstudio[data-vista] .zst-gal .zst-card img,#zstudio[data-vista] .zst-gal .zst-card video{aspect-ratio:auto!important;width:100%;height:auto;border-radius:12px;display:block}
+#zstudio[data-vista] .zst-gal .zst-card .zst-scena{aspect-ratio:3/4}
+#zstudio[data-vista] .zst-gal .zst-vuoto{column-span:all}
+#zstudio[data-vista] .zst-gal .zst-card.zst-vid::after{content:"";position:absolute;top:6px;left:6px;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.85) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7v10l8-5z' fill='%2316295a'/%3E%3C/svg%3E") center/14px no-repeat;pointer-events:none}
+.zst-card.aperta.zst-vid::after{display:none}
+#zstudio[data-vista] .zst-st b{font-size:20px!important}
+#zstudio[data-vista="progetto"] .zst-giu{position:fixed!important;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;margin:0!important;z-index:120}
+#zstudio[data-vista="progetto"] .zst-gal{padding-bottom:96px}
+#zst-upmenu{position:fixed;z-index:130;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));min-width:200px;padding:8px;border-radius:24px;background:rgba(10,18,40,.97);border:1px solid rgba(232,184,74,.55);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#zst-upmenu[hidden]{display:none}
+#zst-upmenu button{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;background:transparent;color:#fff4c2;font:600 20px var(--f-body,inherit);cursor:pointer;border-radius:16px;text-align:left}
+#zst-upmenu button:active{background:rgba(232,184,74,.15)}
+#zst-upmenu svg{width:24px;height:24px;flex:none}
+</style>
+<div id="zst-upmenu" hidden role="menu">
+  <button type="button" id="zst-up-cam" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Acquisisci</button>
+  <button type="button" id="zst-up-img" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>Immagini</button>
+</div>
+<script>
+(function(){
+  var g=document.getElementById('zst-gal'), up=document.getElementById('zst-g-carica'), menu=document.getElementById('zst-upmenu'), inp=document.getElementById('zst-metti');
+  if(!g||!up||!menu||!inp) return;
+  /* ▶ sui video, come in Flow */
+  function segna(){ Array.prototype.forEach.call(g.querySelectorAll('.zst-card'),function(c){ c.classList.toggle('zst-vid',!!c.querySelector('video')); }); }
+  if('MutationObserver' in window) new MutationObserver(segna).observe(g,{childList:true,subtree:true}); segna();
+  /* ⬆ apre la finestrina Acquisisci / Immagini */
+  function chiudi(){ menu.hidden=true; }
+  up.onclick=function(e){ e.stopPropagation(); menu.hidden=!menu.hidden; };
+  document.getElementById('zst-up-cam').onclick=function(){ chiudi(); inp.setAttribute('capture','environment'); inp.setAttribute('accept','image/*'); inp.click(); setTimeout(function(){ inp.removeAttribute('capture'); inp.setAttribute('accept','image/*,video/*'); },1500); };
+  document.getElementById('zst-up-img').onclick=function(){ chiudi(); inp.removeAttribute('capture'); inp.setAttribute('accept','image/*,video/*'); inp.click(); };
+  document.addEventListener('click',function(e){ if(!menu.hidden&&!menu.contains(e.target)&&e.target!==up) chiudi(); },true);
+  /* se si esce dal progetto, la finestrina si chiude */
+  var st=document.getElementById('zstudio'); if(st&&'MutationObserver' in window) new MutationObserver(function(){ if(st.getAttribute('data-vista')!=='progetto'||st.hidden) chiudi(); }).observe(st,{attributes:true,attributeFilter:['data-vista','hidden']});
+})();
+</script>
 </body></html>
