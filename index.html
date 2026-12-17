@@ -4424,7 +4424,7 @@ html.zst-blocca{overflow:hidden}
     </div>
     <p id="zst-costo"></p>
   </div>
-  <div class="zst-ptop" id="zst-ptop"><button type="button" id="zst-esci" aria-label="Esci da ZA.IA e torna all'app">←</button><b>✨ Progetti</b><button type="button" id="zst-nuovo">＋ Nuovo</button></div>
+  <div class="zst-ptop" id="zst-ptop"><button type="button" id="zst-esci" aria-label="Esci da ZA.IA e torna all'app">←</button><b>ZA.IA</b><button type="button" id="zst-nuovo">＋ Nuovo</button></div>
   <div class="zst-schede" id="zst-schede" role="tablist">
     <button type="button" data-f="tutti" class="on">Tutti</button>
     <button type="button" data-f="immagine">🖼️ Immagini</button>
@@ -4902,7 +4902,7 @@ html.zst-pieno{overflow:hidden}
   var CENT={'360p':19,'720p':56,'1080p':84,'4k':168};
   /* riga sotto il testo: ⚙ impostazioni + incolla foto; poi il grande ✦ Crea */
   var linea=document.createElement('div'); linea.className='zst-linea';
-  var imp=document.createElement('button'); imp.type='button'; imp.id='zst-imp'; linea.appendChild(imp);
+  var imp=document.createElement('button'); imp.type='button'; imp.id='zst-ingr'; linea.appendChild(imp);
   var inc=$('zp-incolla'); if(inc){ var b2=document.createElement('button'); b2.type='button'; b2.textContent='📋 Incolla foto'; b2.onclick=function(){ inc.click(); }; linea.appendChild(b2); }
   box.insertBefore(linea,go);
   /* due tasti grandi, già scritti: Crea video · Crea immagine (Adelice, 16 dic sera) */
@@ -5016,16 +5016,18 @@ html.zst-pieno{overflow:hidden}
 })();
 </script>
 
-<!-- 17 dic: al posto dell'ingranaggio delle Impostazioni un puntino piccolo dorato, come un brillantino (si entra come prima: 5 secondi premuto, poi la password) -->
+<!-- 17 dic: al posto dell'ingranaggio delle Impostazioni una stellina come quelle della cometa (prima un puntino dorato) (si entra come prima: 5 secondi premuto, poi la password) -->
 <style>
 html body .tabs .tab.zsettings{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;outline:0!important;box-shadow:none!important;border:0!important;width:44px!important;font-size:0!important;color:transparent!important}
 html body .tabs .tab.zsettings svg,html body .tabs .tab.zsettings span{display:none!important}
-html body .tabs .tab.zsettings::before{content:"";display:block;width:7px;height:7px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6cf,#e8b84a 60%,#b8862a);box-shadow:0 0 6px rgba(255,217,102,.7)}
+html body .tabs .tab.zsettings::before{content:"";display:block;width:16px;height:16px;margin:auto;background:radial-gradient(circle,#fff 0 18%,#fff6cf 30%,rgba(255,226,122,.9) 45%,rgba(255,226,122,0) 70%);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);filter:drop-shadow(0 0 4px rgba(255,240,190,.9));animation:zstarTw 3.2s ease-in-out infinite}
+@keyframes zstarTw{0%,100%{opacity:.75;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){html body .tabs .tab.zsettings::before{animation:none}}
 </style>
 
 <!-- 17 dic (Adelice: "voglio esattamente cosi", come Flow): dentro il progetto 4 per riga con la forma vera, ▶ sui video, tasto ⬆ con la finestrina Acquisisci / Immagini -->
 <style>
-#zstudio[data-vista] .zst-gal{display:block!important;columns:4;column-gap:4px}
+#zstudio[data-vista="progetto"] .zst-gal{display:block!important;columns:4;column-gap:4px}
 #zstudio[data-vista] .zst-gal>*{break-inside:avoid;margin:0 0 4px!important;display:block;width:100%}
 #zstudio[data-vista] .zst-gal .zst-card{border-radius:12px!important;padding:0!important;overflow:hidden;position:relative}
 #zstudio[data-vista] .zst-gal .zst-card img,#zstudio[data-vista] .zst-gal .zst-card video{aspect-ratio:auto!important;width:100%;height:auto;border-radius:12px;display:block}
@@ -5166,6 +5168,31 @@ html body .tabs .tab.zsettings::before{content:"";display:block;width:7px;height
     if(dati.foto) dati.foto().then(function(f){ if(f&&window.zaiaStudioFoto) zaiaStudioFoto(f); parti(); },parti); else parti();
   };
   window.zaiaGeneraVideo=function(d){ dati=d; disegna(); pan.hidden=false; };
+})();
+</script>
+
+<!-- 17 dic (Adelice): entrando (stellina + password) ZA.IA si apre subito a tutto schermo sui Progetti, come Flow. Dai Progetti: ← torna all'app, ⚙️ apre le Impostazioni (strumenti, caricamenti) -->
+<style>
+#zaia-impostazioni{width:50px;height:50px;flex:none;padding:0!important;border-radius:16px!important;font-size:22px!important}
+/* ZA.IA a tutto schermo: solo lo Studio, come Flow (la chat e il resto restano nelle Impostazioni) */
+#zbrain.zbfull #zbChat>*:not(#zstudio):not(.zbsheet){display:none!important}
+#zbrain.zbfull .zst-ptop b{font-size:24px!important}
+#zbrain.zbfull #zst-nuovo{padding:0 14px!important}
+#zbrain.zbfull{padding-top:calc(10px + env(safe-area-inset-top,0px))!important}
+</style>
+<script>
+(function(){
+  var admin=document.getElementById('sheet-admin'), zb=document.getElementById('zbrain'), fb=document.getElementById('zbFull'), chat=document.getElementById('zbChat'), ptop=document.getElementById('zst-ptop'), nuovo=document.getElementById('zst-nuovo');
+  if(!admin||!zb||!fb||!chat||!ptop) return;
+  var imp=document.createElement('button'); imp.type='button'; imp.id='zaia-impostazioni'; imp.textContent='⚙️'; imp.setAttribute('aria-label','Impostazioni dell\'app (strumenti e caricamenti)');
+  ptop.insertBefore(imp,nuovo);
+  imp.onclick=function(){ if(zb.classList.contains('zbfull')) fb.click(); admin.scrollTop=0; };
+  var era=true;
+  function apriZaia(){ if(admin.hidden||chat.hidden) return; if(!zb.classList.contains('zbfull')) fb.click(); zb.scrollTop=0; }
+  /* se le Impostazioni si chiudono, si esce anche dallo schermo intero (mai schermo vuoto) */
+  new MutationObserver(function(){ var ora=admin.hidden; if(era&&!ora) setTimeout(apriZaia,250); if(ora&&zb.classList.contains('zbfull')) fb.click(); era=ora; }).observe(admin,{attributes:true,attributeFilter:['hidden']});
+  /* appena ZA.IA si collega (codice messo la prima volta), si apre lo stesso a tutto schermo */
+  new MutationObserver(function(){ if(!chat.hidden&&!admin.hidden) apriZaia(); }).observe(chat,{attributes:true,attributeFilter:['hidden']});
 })();
 </script>
 </body></html>
