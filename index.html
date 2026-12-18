@@ -5287,7 +5287,12 @@ html body .tabs .tab.zsettings::before{content:"";display:block;width:16px;heigh
 
 <!-- 17 dic: sottotitoli dei cartoni nella lingua scelta col tasto Lingue (in italiano niente scritte: le voci sono già in italiano) -->
 <style>
-video::cue{font-size:22px;line-height:1.35;background:rgba(0,0,0,.75);color:#fff;font-family:inherit;font-weight:700}
+video::cue{color:transparent;background:transparent}
+/* 18 dic: sottotitoli in un riquadro sotto, leggibile ma non gigante */
+.zsubL{position:absolute;inset:0;pointer-events:none;z-index:3}
+.zsubL.zrot{inset:auto;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+.zsub{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:88%;width:max-content;box-sizing:border-box;padding:6px 14px;border-radius:10px;background:rgba(0,0,0,.72);color:#fff;font-family:inherit;font-weight:700;font-size:clamp(15px,3.6vmin,21px);line-height:1.3;text-align:center;white-space:pre-line}
+.zsub:empty{display:none}
 </style>
 <script>
 (function () {
@@ -5305,14 +5310,36 @@ video::cue{font-size:22px;line-height:1.35;background:rgba(0,0,0,.75);color:#fff
     var n = nome(v), l = lingua();
     var vecchia = v.querySelector('track[data-zsub]');
     var voglio = n && LINGUE.indexOf(l) >= 0 ? 'sottotitoli/' + n + '.' + l + '.vtt' : '';
-    if (vecchia && vecchia.getAttribute('src') === voglio) { if (vecchia.track) vecchia.track.mode = 'showing'; return; }
+    var box = riquadro(v);
+    if (vecchia && vecchia.getAttribute('src') === voglio) { if (vecchia.track) vecchia.track.mode = 'hidden'; return; }
     if (vecchia) vecchia.remove();
+    box.textContent = '';
     if (!voglio) return;
     var t = document.createElement('track');
-    t.kind = 'subtitles'; t.srclang = l; t.label = l.toUpperCase(); t.default = true; t.setAttribute('data-zsub', '1'); t.src = voglio;
+    t.kind = 'subtitles'; t.srclang = l; t.label = l.toUpperCase(); t.setAttribute('data-zsub', '1'); t.src = voglio;
     v.appendChild(t);
-    try { t.track.mode = 'showing'; } catch (e) {}
-    t.addEventListener('load', function () { try { t.track.mode = 'showing'; [].forEach.call(t.track.cues || [], function (c) { c.line = -6; c.size = 90; }); } catch (e) {} });
+    function scrivi() {
+      try {
+        if (t.track.mode !== 'hidden') t.track.mode = 'hidden';
+        var a = t.track.activeCues, s = [];
+        for (var k = 0; a && k < a.length; k++) s.push(a[k].text);
+        box.textContent = s.join('\n');
+      } catch (e) {}
+    }
+    try { t.track.mode = 'hidden'; t.track.addEventListener('cuechange', scrivi); } catch (e) {}
+    t.addEventListener('load', scrivi);
+  }
+  /* il riquadro sta sopra il video (stesso contenitore); se il cartone e' girato di traverso, gira anche lui */
+  function riquadro(v) {
+    if (v.__zbox) return v.__zbox;
+    var L = document.createElement('div'); L.className = 'zsubL';
+    var b = document.createElement('div'); b.className = 'zsub'; b.setAttribute('aria-live', 'polite');
+    L.appendChild(b);
+    if (v.parentNode) v.parentNode.insertBefore(L, v.nextSibling);
+    var seg = function () { L.classList.toggle('zrot', v.classList.contains('zrot')); };
+    new MutationObserver(seg).observe(v, { attributes: true, attributeFilter: ['class'] }); seg();
+    v.addEventListener('emptied', function () { b.textContent = ''; });
+    v.__zbox = b; return b;
   }
   function aggancia(v) {
     if (v.__zsub) return; v.__zsub = true;
